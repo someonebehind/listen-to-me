@@ -6,19 +6,6 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Listen to me</title>
-    <meta name="description" content="每日寫一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。寫滿21篇解鎖「樹窿」成就。" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Listen to me" />
-    <meta property="og:description" content="每日寫一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。" />
-    <meta property="og:url" content="https://someonebehind.github.io/listen-to-me/" />
-    <meta property="og:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Listen to me" />
-    <meta name="twitter:description" content="每日寫一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。" />
-    <meta name="twitter:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
-    <!-- build: 20261221-1202-listen-to-me-share -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -241,13 +228,22 @@
       footer{margin-top:34px; text-align:center; color:var(--muted); font-size:.8rem}
       @media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
     </style>
-  </head>
+  <meta property="og:type" content="website" />
+<meta property="og:title" content="Listen to me" />
+<meta property="og:description" content="每日一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。寫滿 21 篇解鎖「樹窿」成就。" />
+<meta property="og:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
+<!-- listen-to-me build: 20261221-1506-listen-to-me-pages -->
+</head>
   <body>
     <!-- ================= LOGIN ================= -->
     <div id="loginView">
       <div class="wrap">
         <div class="login-hero">
-          <img src="assets/img-e3c363643103.webp" alt="大樹樹窿入面飛出發光信件的插畫" />
+          <img src="assets/img-e3c363643103-s.jpg" alt="大樹樹窿入面飛出發光信件的插畫" />
         </div>
         <div class="login-card">
           <h1>Listen to me</h1>
@@ -667,7 +663,7 @@ return '<div class="reply-zone"><div class="reply-lock">' +
 function letterHTML(r) {
 return '<article class="letter"><div class="from"><span>來自 <b>' + esc(r.city) + "</b> 嘅一位陌生人</span><span>" + dateLabel(r.offset) + "</span></div>" +
 '<div class="body">' + esc(r.text) + "</div>" +
-(r.img === "rain"? '<img class="attach" src="assets/img-f6a79205d488.webp" alt="陌生人日記附圖：雨夜街道" />': (r.img? '<img class="attach" src="' + r.img + '" alt="陌生人日記附圖" />': "")) +
+(r.img === "rain"? '<img class="attach" src="assets/img-f6a79205d488-s2.jpg" alt="陌生人日記附圖：雨夜街道" />': (r.img? '<img class="attach" src="' + r.img + '" alt="陌生人日記附圖" />': "")) +
 replyZoneHTML(r) + "</article>";
 }
 function renderReceived() {
@@ -691,7 +687,7 @@ $("#mineList").innerHTML = list.length? list.map((d) =>
 '<article class="mine-item"><div class="head"><span>' + dateLabel(d.offset) + " · 心情：" + esc(d.mood || "平靜") + "</span><span>" +
 (d.offset === 0 && sentToday? "已寄出 → " + esc(d.toCity): d.offset === 0? "今日": "已寄出") + "</span></div>" +
 '<div class="txt">' + esc(d.text) + "</div>" +
-(d.img === "rain"? '<img src="assets/img-f6a79205d488.webp" alt="日記附圖" />': (d.img? '<img src="' + d.img + '" alt="日記附圖" />': "")) +
+(d.img === "rain"? '<img src="assets/img-f6a79205d488-s2.jpg" alt="日記附圖" />': (d.img? '<img src="' + d.img + '" alt="日記附圖" />': "")) +
 "</article>"
 ).join(""): '<div class="empty">你仲未寫過日記，去「寫日記」寫第一篇啦。</div>';
 }
@@ -749,7 +745,7 @@ return '<div class="admin-diary"><div class="top"><div><b>' + esc(a? a.name: "�
 '<div class="meta" style="color:var(--muted);font-size:.82rem">' + dateLabel(d.offset) + " · 心情：" + esc(d.mood || "平靜") + "</div></div>" +
 '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
 '<div class="txt">' + esc(d.text) + "</div>" +
-(d.img === "rain"? '<img src="assets/img-f6a79205d488.webp" alt="日記附圖" />': (d.img? '<img src="' + d.img + '" alt="日記附圖" />': "")) +
+(d.img === "rain"? '<img src="assets/img-f6a79205d488-s2.jpg" alt="日記附圖" />': (d.img? '<img src="' + d.img + '" alt="日記附圖" />': "")) +
 "</div>";
 }).join(""): '<div class="empty">冇符合條件嘅日記。</div>';
 }
