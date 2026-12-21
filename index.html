@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Listen to me</title>
+    <meta name="description" content="每日寫一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。寫滿21篇解鎖「樹窿」成就。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Listen to me" />
+    <meta property="og:description" content="每日寫一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。" />
+    <meta property="og:url" content="https://someonebehind.github.io/listen-to-me/" />
+    <meta property="og:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Listen to me" />
+    <meta name="twitter:description" content="每日寫一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。" />
+    <meta name="twitter:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
+    <!-- build: 20261221-1202-listen-to-me-share -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#edf2ec; --surface:#ffffff; --surface2:#f4f7f2; --paper:#fffef8;
+        --ink:#1d2b22; --muted:#5f7267; --line:#d7e1d6;
+        --brand:#1e5c40; --brand-deep:#14402d; --brand-ink:#ffffff;
+        --amber:#dd9425; --amber-deep:#b97a14; --amber-soft:#fdf2dc;
+        --danger:#bc3f30; --danger-soft:#fbeae7;
+        --ok:#2e7d52;
+        --shadow:0 10px 30px rgba(20,64,45,.10);
+        --radius:18px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0a130e; --surface:#14211a; --surface2:#1a2a21; --paper:#182720;
+          --ink:#e9f1ea; --muted:#9db3a5; --line:#273a2f;
+          --brand:#43a578; --brand-deep:#2c7a57; --brand-ink:#08130d;
+          --amber:#eda93f; --amber-deep:#eda93f; --amber-soft:#2c2511;
+          --danger:#e07a6a; --danger-soft:#33201c;
+          --shadow:0 10px 30px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Noto Sans TC", system-ui, -apple-system, "PingFang HK", sans-serif;
+        -webkit-font-smoothing:antialiased; line-height:1.6;
+      }
+      .serif{font-family:"Noto Serif TC", serif}
+      button{font:inherit; cursor:pointer}
+      input, textarea, select{font:inherit; color:var(--ink)}
+      img{display:block; max-width:100%}
+      .wrap{max-width:760px; margin:0 auto; padding:0 16px 48px}
+      .hidden{display:none !important}
+
+      /* ---------- login ---------- */
+      .login-hero{position:relative; margin:0 -16px; }
+      .login-hero img{width:100%; height:300px; object-fit:cover; object-position:center 62%}
+      .login-hero::after{content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(8,20,13,0) 40%, var(--bg) 99%)}
+      .login-card{position:relative; margin-top:-64px; background:var(--surface); border:1px solid var(--line); border-radius:24px; box-shadow:var(--shadow); padding:28px 24px 24px; z-index:2}
+      .login-card h1{font-family:"Noto Serif TC",serif; font-size:2.3rem; margin:0 0 2px; letter-spacing:.01em}
+      .login-card .tagline{font-family:"Noto Serif TC",serif; font-size:1.06rem; color:var(--brand); margin:0 0 6px; font-weight:700}
+      .login-card p.lede{color:var(--muted); margin:0 0 20px; font-size:.95rem}
+      .google-btn{
+        width:100%; display:flex; align-items:center; justify-content:center; gap:12px;
+        background:var(--surface); color:var(--ink); border:1.5px solid var(--line);
+        border-radius:999px; padding:13px 18px; font-weight:700; font-size:1rem; min-height:52px;
+        transition:border-color .15s, transform .15s;
+      }
+      .google-btn:hover{border-color:var(--brand); transform:translateY(-1px)}
+      .google-btn svg{flex:none}
+      .demo-note{text-align:center; color:var(--muted); font-size:.8rem; margin:10px 0 0}
+      .how{margin:22px 2px 0; display:grid; gap:12px}
+      .how-item{display:flex; gap:14px; align-items:flex-start; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
+      .how-item .n{flex:none; width:30px; height:30px; border-radius:50%; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:900; font-size:.9rem; margin-top:2px}
+      .how-item h3{margin:0 0 2px; font-size:.98rem}
+      .how-item p{margin:0; color:var(--muted); font-size:.88rem}
+
+      /* ---------- app chrome ---------- */
+      .topbar{
+        position:sticky; top:0; z-index:30; margin:0 -16px; padding:10px 16px;
+        background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px);
+        display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line);
+      }
+      .avatar{width:38px; height:38px; border-radius:50%; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:900; flex:none}
+      .topbar .who{min-width:0; flex:1}
+      .topbar .who b{display:block; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .topbar .who span{display:block; font-size:.75rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+      .badge-tree{display:inline-flex; align-items:center; gap:5px; background:var(--amber-soft); color:var(--amber-deep); border:1px solid var(--amber); font-size:.72rem; font-weight:700; border-radius:999px; padding:2px 9px; vertical-align:2px; margin-left:6px}
+      .icon-btn{background:var(--surface); border:1px solid var(--line); color:var(--ink); border-radius:999px; padding:8px 14px; font-size:.85rem; font-weight:700; min-height:38px}
+      .icon-btn.admin{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
+      .tabs{display:flex; gap:8px; margin:16px 0 18px; flex-wrap:wrap}
+      .tab{flex:1 1 auto; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:999px; padding:10px 12px; font-weight:700; font-size:.92rem; min-height:44px; position:relative; white-space:nowrap}
+      .tab.active{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
+      .tab .dot{position:absolute; top:8px; right:12px; width:9px; height:9px; border-radius:50%; background:var(--amber); border:2px solid var(--surface)}
+
+      /* ---------- cards & compose ---------- */
+      .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow)}
+      .card + .card{margin-top:16px}
+      .card h2{font-family:"Noto Serif TC",serif; margin:0 0 4px; font-size:1.25rem}
+      .card .sub{color:var(--muted); font-size:.88rem; margin:0 0 14px}
+      .date-line{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap}
+      .date-line .today{font-family:"Noto Serif TC",serif; font-weight:900; font-size:1.05rem}
+      .pill{font-size:.75rem; font-weight:700; border-radius:999px; padding:3px 10px; background:var(--surface2); border:1px solid var(--line); color:var(--muted)}
+      .pill.done{background:#e3f2e8; color:var(--ok); border-color:#bfe0cd}
+      @media (prefers-color-scheme: dark){ .pill.done{background:#173325; border-color:#2c5c40} }
+      textarea.diary-input{
+        width:100%; min-height:190px; resize:vertical; border:1.5px solid var(--line); border-radius:14px;
+        background:var(--paper); padding:16px; font-family:"Noto Serif TC",serif; font-size:1.02rem; line-height:1.9;
+      }
+      textarea.diary-input:focus{outline:2px solid var(--brand); outline-offset:1px; border-color:transparent}
+      .compose-meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; flex-wrap:wrap}
+      .char-count{color:var(--muted); font-size:.8rem}
+      .moods{display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 4px}
+      .moods span{font-size:.82rem; color:var(--muted); align-self:center; margin-right:2px}
+      .mood{border:1px solid var(--line); background:var(--surface2); color:var(--ink); border-radius:999px; padding:7px 14px; font-size:.88rem; min-height:38px}
+      .mood.sel{background:var(--brand); color:var(--brand-ink); border-color:var(--brand)}
+      .attach-row{display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap}
+      .attach-btn{display:inline-flex; align-items:center; gap:8px; border:1.5px dashed var(--line); background:var(--surface2); color:var(--ink); border-radius:12px; padding:9px 14px; font-weight:700; font-size:.88rem; min-height:44px; cursor:pointer}
+      .attach-preview{position:relative; margin-top:12px}
+      .attach-preview img{width:100%; max-height:300px; object-fit:cover; border-radius:14px}
+      .attach-preview button{position:absolute; top:10px; right:10px; background:rgba(10,20,14,.75); color:#fff; border:none; border-radius:999px; padding:7px 13px; font-size:.8rem; font-weight:700}
+      .send-btn{
+        width:100%; margin-top:18px; background:var(--brand); color:var(--brand-ink); border:none; border-radius:999px;
+        padding:15px; font-size:1.02rem; font-weight:900; min-height:54px; display:flex; align-items:center; justify-content:center; gap:10px;
+        transition:transform .15s, background .15s;
+      }
+      .send-btn:hover{background:var(--brand-deep); transform:translateY(-1px)}
+      .send-btn:disabled{opacity:.45; cursor:not-allowed; transform:none}
+      .sent-state{text-align:center; padding:10px 0 4px}
+      .sent-state .big{font-family:"Noto Serif TC",serif; font-size:1.2rem; font-weight:900; margin:8px 0 4px}
+      .sent-state p{color:var(--muted); margin:0; font-size:.92rem}
+      .plane{width:56px; height:56px; margin:0 auto; border-radius:50%; background:var(--amber-soft); display:grid; place-items:center}
+
+      .progress-card{background:linear-gradient(135deg, var(--brand) 0%, var(--brand-deep) 100%); color:#fff; border:none}
+      @media (prefers-color-scheme: dark){ .progress-card{color:#08130d} .progress-card .sub{color:rgba(8,19,13,.75)} }
+      .progress-card h2{color:inherit}
+      .progress-card .sub{color:rgba(255,255,255,.82)}
+      .bar{height:10px; border-radius:99px; background:rgba(255,255,255,.28); overflow:hidden; margin:12px 0 6px}
+      @media (prefers-color-scheme: dark){ .bar{background:rgba(8,19,13,.25)} }
+      .bar i{display:block; height:100%; background:var(--amber); border-radius:99px; transition:width .6s ease}
+      .progress-nums{display:flex; justify-content:space-between; font-size:.85rem; font-weight:700}
+
+      /* ---------- letters ---------- */
+      .letter{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:22px; box-shadow:var(--shadow); position:relative}
+      .letter + .letter{margin-top:16px}
+      .letter::before{content:""; position:absolute; top:0; left:22px; right:22px; height:3px; border-radius:0 0 4px 4px; background:var(--amber)}
+      .letter .from{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:.82rem; margin-bottom:10px}
+      .letter .from b{color:var(--ink)}
+      .letter .body{font-family:"Noto Serif TC",serif; font-size:1.0rem; line-height:1.95; white-space:pre-wrap; word-break:break-word}
+      .letter img.attach{width:100%; max-height:340px; object-fit:cover; border-radius:12px; margin-top:14px}
+      .sealed{
+        text-align:center; padding:34px 20px; cursor:pointer; border:1.5px dashed var(--amber); border-radius:var(--radius);
+        background:var(--amber-soft);
+      }
+      .sealed .env{width:64px; height:64px; margin:0 auto 10px; border-radius:50%; background:var(--surface); display:grid; place-items:center; box-shadow:var(--shadow)}
+      .sealed b{font-family:"Noto Serif TC",serif; font-size:1.1rem; display:block}
+      .sealed p{color:var(--muted); margin:4px 0 0; font-size:.88rem}
+      .reply-zone{margin-top:16px; border-top:1px dashed var(--line); padding-top:14px}
+      .reply-lock{display:flex; gap:10px; align-items:flex-start; background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:.88rem; color:var(--muted)}
+      .reply-lock b{color:var(--ink)}
+      .reply-box textarea{width:100%; min-height:84px; border:1.5px solid var(--line); border-radius:12px; background:var(--surface); padding:12px; resize:vertical}
+      .reply-box .row{display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:10px; flex-wrap:wrap}
+      .reply-box .hint{font-size:.78rem; color:var(--muted)}
+      .btn{background:var(--brand); color:var(--brand-ink); border:none; border-radius:999px; padding:10px 20px; font-weight:800; min-height:42px}
+      .btn.ghost{background:var(--surface); color:var(--ink); border:1px solid var(--line)}
+      .btn.small{padding:7px 14px; min-height:38px; font-size:.85rem}
+      .btn.danger{background:var(--danger); color:#fff}
+      .btn.warn{background:var(--amber-soft); color:var(--amber-deep); border:1px solid var(--amber)}
+      .my-reply{margin-top:12px; background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+      .my-reply .who{font-size:.78rem; color:var(--muted); margin-bottom:4px}
+      .my-reply .txt{font-family:"Noto Serif TC",serif; white-space:pre-wrap}
+
+      /* ---------- mine / messages ---------- */
+      .mine-item{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
+      .mine-item + .mine-item{margin-top:12px}
+      .mine-item .head{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); margin-bottom:6px}
+      .mine-item .txt{font-family:"Noto Serif TC",serif; line-height:1.85; white-space:pre-wrap; word-break:break-word}
+      .mine-item img{width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-top:10px}
+      .msg-item{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
+      .msg-item + .msg-item{margin-top:12px}
+      .msg-item .head{display:flex; justify-content:space-between; gap:10px; font-size:.82rem; color:var(--muted); margin-bottom:6px; flex-wrap:wrap}
+      .msg-item .head b{color:var(--brand)}
+      .msg-item .txt{white-space:pre-wrap}
+      .empty{border:1.5px dashed var(--line); border-radius:var(--radius); padding:28px 18px; text-align:center; color:var(--muted); background:var(--surface)}
+      .section-title{font-family:"Noto Serif TC",serif; font-size:1.1rem; margin:22px 0 10px}
+      .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+
+      /* ---------- admin ---------- */
+      .stats{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:16px}
+      @media (min-width:640px){ .stats{grid-template-columns:repeat(4,1fr)} }
+      .stat{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+      .stat b{font-size:1.6rem; display:block; font-family:"Noto Serif TC",serif}
+      .stat span{color:var(--muted); font-size:.82rem}
+      .user-row, .admin-diary{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
+      .user-row + .user-row, .admin-diary + .admin-diary{margin-top:12px}
+      .user-row .top, .admin-diary .top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start}
+      .user-row .meta{color:var(--muted); font-size:.82rem}
+      .status{font-size:.75rem; font-weight:800; border-radius:999px; padding:2px 10px}
+      .status.ok{background:#e3f2e8; color:var(--ok)}
+      .status.blocked{background:var(--danger-soft); color:var(--danger)}
+      @media (prefers-color-scheme: dark){ .status.ok{background:#173325; color:#7fd6a4} }
+      .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+      .actions .btn{min-height:40px}
+      .admin-diary .txt{font-family:"Noto Serif TC",serif; white-space:pre-wrap; line-height:1.85; margin-top:6px; word-break:break-word}
+      .admin-diary img{width:100%; max-height:240px; object-fit:cover; border-radius:12px; margin-top:10px}
+      .note-card{background:var(--amber-soft); border:1px solid var(--amber); border-radius:var(--radius); padding:16px 18px; font-size:.9rem}
+      .note-card h3{margin:0 0 6px; font-size:.98rem}
+      .note-card p{margin:0 0 6px}
+      .note-card p:last-child{margin:0}
+
+      /* ---------- modal / toast ---------- */
+      .overlay{position:fixed; inset:0; background:rgba(8,18,12,.55); display:grid; place-items:center; padding:18px; z-index:60}
+      .modal{background:var(--surface); border-radius:20px; padding:24px; width:100%; max-width:440px; box-shadow:var(--shadow); max-height:88vh; overflow:auto}
+      .modal h3{font-family:"Noto Serif TC",serif; margin:0 0 8px; font-size:1.2rem}
+      .modal p{color:var(--muted); font-size:.92rem; margin:0 0 14px}
+      .modal textarea{width:100%; min-height:110px; border:1.5px solid var(--line); border-radius:12px; background:var(--paper); padding:12px; resize:vertical}
+      .modal .row{display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap}
+      .acct{display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface2); border:1.5px solid var(--line); border-radius:14px; padding:13px 14px; margin-top:10px; min-height:60px}
+      .acct:hover{border-color:var(--brand)}
+      .acct .avatar{width:42px; height:42px}
+      .acct b{display:block; font-size:.95rem}
+      .acct span{display:block; font-size:.78rem; color:var(--muted)}
+      .toast{
+        position:fixed; left:50%; bottom:calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);
+        transform:translateX(-50%) translateY(20px); background:var(--brand-deep); color:#fff; padding:12px 20px; border-radius:999px;
+        font-weight:700; font-size:.92rem; opacity:0; pointer-events:none; transition:all .25s; z-index:80; max-width:92vw; text-align:center;
+      }
+      .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+      .celebrate{text-align:center}
+      .celebrate .ring{width:84px; height:84px; margin:4px auto 12px; border-radius:50%; background:var(--amber-soft); border:2px solid var(--amber); display:grid; place-items:center}
+      .blocked-wrap{min-height:70vh; display:grid; place-items:center; padding:30px 0}
+      footer{margin-top:34px; text-align:center; color:var(--muted); font-size:.8rem}
+      @media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
+    </style>
+  </head>
+  <body>
+    <!-- ================= LOGIN ================= -->
+    <div id="loginView">
+      <div class="wrap">
+        <div class="login-hero">
+          <img src="assets/img-e3c363643103.webp" alt="大樹樹窿入面飛出發光信件的插畫" />
+        </div>
+        <div class="login-card">
+          <h1>Listen to me</h1>
+          <p class="tagline">每日寫一篇日記，寄俾世界上一個陌生人。</p>
+          <p class="lede">你唔會知佢係邊個，佢都唔會知你係邊個。你只需要老實寫低今日，封信就會去到一個人手上；而你，每日都會收到一封嚟自遠方嘅日記。</p>
+          <button class="google-btn" id="googleBtn" type="button">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+            使用 Google 帳戶登入 / 註冊
+          </button>
+          <p class="demo-note">展示版以示範帳戶登入，唔會收集你嘅 Google 密碼。</p>
+        </div>
+        <div class="how">
+          <div class="how-item"><div class="n">1</div><div><h3>寫低今日</h3><p>每日一篇，可以加一張相。唔使靚，唔使長，老實就得。</p></div></div>
+          <div class="how-item"><div class="n">2</div><div><h3>寄俾一個陌生人</h3><p>按下寄出，你嘅日記只會去到世界上隨機一個人手上，唔會多過一個。</p></div></div>
+          <div class="how-item"><div class="n">3</div><div><h3>收到一封遠方嘅日記</h3><p>每日你都會喺 app 入面收到一封陌生人嘅日記，靜靜地睇，毋須回覆。</p></div></div>
+          <div class="how-item"><div class="n">4</div><div><h3>寫滿 21 篇，成為「樹窿」</h3><p>寫超過 20 篇日記會解鎖成就「樹窿」，由嗰日起，你可以回覆你收到嘅日記（只限文字）。</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= APP ================= -->
+    <div id="appView" class="hidden">
+      <div class="wrap">
+        <div class="topbar">
+          <div class="avatar" id="topAvatar">樹</div>
+          <div class="who"><b id="topName">—</b><span id="topEmail">—</span></div>
+          <button class="icon-btn admin hidden" id="adminBtn" type="button">管理後台</button>
+          <button class="icon-btn" id="logoutBtn" type="button">登出</button>
+        </div>
+
+        <div id="blockedView" class="hidden">
+          <div class="blocked-wrap">
+            <div class="card" style="text-align:center; max-width:440px">
+              <h2>帳戶已被封鎖</h2>
+              <p class="sub" style="margin-bottom:16px">管理員已暫停呢個帳戶嘅使用權利。如有疑問，請聯絡 Listen to me 團隊。</p>
+              <button class="btn ghost" id="blockedLogout" type="button">登出</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="userArea">
+          <nav class="tabs" id="tabs">
+            <button class="tab active" data-tab="write" type="button">寫日記</button>
+            <button class="tab" data-tab="received" type="button">收到的日記<span class="dot hidden" id="recvDot"></span></button>
+            <button class="tab" data-tab="mine" type="button">我的日記</button>
+            <button class="tab" data-tab="messages" type="button">站內訊息<span class="dot hidden" id="msgDot"></span></button>
+          </nav>
+
+          <!-- WRITE -->
+          <section id="tab-write">
+            <div class="card" id="composeCard">
+              <div class="date-line">
+                <span class="today" id="todayLabel">今日</span>
+                <span class="pill" id="todayPill">今日仲未寫</span>
+              </div>
+              <p class="sub">寫完按下寄出，呢篇日記會隨機去到世界上一個陌生人手上，只會俾一個人睇到。</p>
+              <div id="composeForm">
+                <textarea class="diary-input" id="diaryText" maxlength="2000" placeholder="親愛的陌生人：&#10;今日……"></textarea>
+                <div class="compose-meta">
+                  <span class="char-count"><span id="charCount">0</span> / 2000 字</span>
+                  <span class="char-count">每日限寫一篇</span>
+                </div>
+                <div class="moods" id="moodRow">
+                  <span>今日心情</span>
+                  <button class="mood sel" type="button" data-mood="平靜">平靜</button>
+                  <button class="mood" type="button" data-mood="開心">開心</button>
+                  <button class="mood" type="button" data-mood="疲倦">疲倦</button>
+                  <button class="mood" type="button" data-mood="低落">低落</button>
+                  <button class="mood" type="button" data-mood="感恩">感恩</button>
+                  <button class="mood" type="button" data-mood="焦慮">焦慮</button>
+                </div>
+                <div class="attach-row">
+                  <label class="attach-btn" for="photoInput">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+                    附加一張圖片
+                  </label>
+                  <input type="file" id="photoInput" accept="image/*" class="hidden" />
+                  <span class="char-count" id="attachName">可選，JPG / PNG 都得</span>
+                </div>
+                <div class="attach-preview hidden" id="attachPreview">
+                  <img id="attachImg" alt="你附加的圖片預覽" />
+                  <button type="button" id="attachRemove">移除圖片</button>
+                </div>
+                <button class="send-btn" id="sendBtn" type="button">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                  寄出俾一位陌生人
+                </button>
+              </div>
+              <div id="sentState" class="sent-state hidden">
+                <div class="plane">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#b97a14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                </div>
+                <p class="big">今日嘅日記已經寄出</p>
+                <p id="sentDetail">佢去咗一位陌生人手上。</p>
+                <p style="margin-top:10px">聽日再嚟寫低新一日。</p>
+              </div>
+            </div>
+
+            <div class="card progress-card" id="progressCard">
+              <h2 id="progressTitle">「樹窿」成就進度</h2>
+              <p class="sub" id="progressSub">寫超過 20 篇日記（即第 21 篇）就會解鎖，可以回覆收到嘅日記。</p>
+              <div class="bar"><i id="progressBar" style="width:0%"></i></div>
+              <div class="progress-nums"><span id="progressCount">已寫 0 篇</span><span id="progressLeft">仲差 21 篇</span></div>
+            </div>
+          </section>
+
+          <!-- RECEIVED -->
+          <section id="tab-received" class="hidden">
+            <h2 class="section-title" style="margin-top:2px">今日收到嘅日記</h2>
+            <div id="todayLetter"></div>
+            <h2 class="section-title">之前收到的</h2>
+            <div id="pastLetters"></div>
+          </section>
+
+          <!-- MINE -->
+          <section id="tab-mine" class="hidden">
+            <div class="toolbar">
+              <button class="btn ghost" id="exportMine" type="button">匯出我的日記（.txt）</button>
+            </div>
+            <div id="mineList"></div>
+          </section>
+
+          <!-- MESSAGES -->
+          <section id="tab-messages" class="hidden">
+            <div id="msgList"></div>
+          </section>
+        </div>
+
+        <!-- ADMIN -->
+        <div id="adminArea" class="hidden">
+          <div class="toolbar" style="margin-top:16px">
+            <button class="btn ghost" id="backToApp" type="button">← 返回 app</button>
+            <button class="btn ghost" id="exportAll" type="button">匯出全部日記（.txt）</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><b id="statUsers">0</b><span>註冊用家</span></div>
+            <div class="stat"><b id="statDiaries">0</b><span>日記總數</span></div>
+            <div class="stat"><b id="statTree">0</b><span>「樹窿」用家</span></div>
+            <div class="stat"><b id="statBlocked">0</b><span>已封鎖用家</span></div>
+          </div>
+
+          <h2 class="section-title">用家管理</h2>
+          <div id="adminUsers"></div>
+
+          <h2 class="section-title">全部日記（查閱不當內容）</h2>
+          <div class="toolbar">
+            <button class="btn ghost small" id="adminFilterAll" type="button">全部</button>
+            <button class="btn ghost small" id="adminFilterFlag" type="button">只顯示較長篇幅</button>
+          </div>
+          <div id="adminDiaries"></div>
+
+          <div class="note-card" style="margin-top:18px">
+            <h3>上線備註（俾你自己睇）</h3>
+            <p>呢個版本係單一 <b>index.html</b> + <b>assets/</b> 資料夾，成個資料夾推上 GitHub repo，再喺 Settings → Pages 揀 main branch，就可以喺 GitHub Pages 直接開到，唔使自己起 server。</p>
+            <p>而家展示版嘅資料存喺頁面入面（示範數據）。正式版要做到真・Google 登入同伺服器永久保存，下一步接 Firebase（Authentication 用 Google 登入、Firestore 存日記、Storage 存圖片），或者 Supabase，規則照返而家呢套：每日一篇、每日收一封、21 篇解鎖「樹窿」。</p>
+          </div>
+        </div>
+
+        <footer>Listen to me — 每日一篇，寄俾世界上一位陌生人。</footer>
+      </div>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+    <div id="modalRoot"></div>
+    <div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = (s) => String(s == null? "": s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const WD = ["日", "一", "二", "三", "四", "五", "六"];
+function dateOf(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return d;}
+function dateLabel(offset) { const d = dateOf(offset); return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WD[d.getDay()] + "）";}
+function todayFull() { const d = new Date(); return "今日 · " + (d.getMonth() + 1) + "月" + d.getDate() + "日（星期" + WD[d.getDay()] + "）";}
+let uid = 100;
+const nid = () => "id" + (++uid);
+
+/* ---------------- data ---------------- */
+const users = [
+{ id: "admin", name: "版主（你）", email: "admin@listentome.app", role: "admin", treehole: true, revoked: false, blocked: false, joined: "2026-11-01"},
+{ id: "u1", name: "陳小樹", email: "siushu@gmail.com", role: "user", treehole: false, revoked: false, blocked: false, joined: "2026-11-25"},
+{ id: "u2", name: "阿藍", email: "blue.lam@gmail.com", role: "user", treehole: true, revoked: false, blocked: false, joined: "2026-11-18"},
+{ id: "u3", name: "Mika", email: "mika.t@gmail.com", role: "user", treehole: false, revoked: false, blocked: false, joined: "2026-12-02"},
+{ id: "u4", name: "子謙", email: "tszhim@gmail.com", role: "user", treehole: false, revoked: false, blocked: false, joined: "2026-12-05"},
+{ id: "u5", name: "夜貓", email: "nightowl@gmail.com", role: "user", treehole: true, revoked: false, blocked: false, joined: "2026-11-20"}
+];
+const userById = (id) => users.find((u) => u.id === id);
+
+const mySeed = [
+[-26, "平靜", "第一篇。唔知寫咩好，就寫低今日食咗咩：早餐通粉，午餐叉燒飯，晚餐阿媽湯。完。"],
+[-24, "低落", "落雨，鞋濕晒，心情都濕埋。"],
+[-23, "平靜", "搭叮叮由頭坐到尾，冇目的地。城市慢慢咁過，其實幾靚。"],
+[-21, "開心", "寫咗差唔多一星期，第一次覺得寫低真係有用。啲字好似幫我拎住咗啲日子，唔俾佢哋跌晒。"],
+[-20, "疲倦", "加班加到懷疑人生，但返到屋企沖完涼，又覺得可以再捱多日。"],
+[-18, "平靜", "執房，掉咗三袋嘢。原來好多嘢唔捨得掉，只係唔捨得面對。"],
+[-17, "開心", "自己煮咗餐飯，煎魚冇穿皮，值得紀念。"],
+[-15, "平靜", "去咗海邊坐，咩都冇做，睇人放狗。風好大，腦入面啲嘈音細聲咗。"],
+[-14, "低落", "今日做錯咗件事，累到人哋。道咗歉，但成日都唔安樂。下次要小心啲。"],
+[-13, "感恩", "舊同學突然 send 訊息問我近排點，傾咗成粒鐘。原來有人記得你，係咁溫暖。"],
+[-11, "疲倦", "星期一。冇嘢好補充。"],
+[-10, "平靜", "戒咗夜晚碌手機，改咗睇書，睇咗十頁就眼瞓。原來失眠係咁醫。"],
+[-9, "開心", "樓下士多隻貓今日肯俾我摸，摸咗三下，第三下佢走咗。進步咗。"],
+[-8, "焦慮", "下星期要 present，稿仲未寫完。今晚寫到邊算邊啦。"],
+[-6, "平靜", "朝早落雨，晏晝出太陽。衫洗咗兩機，晾滿成個露台，好有成功感。"],
+[-5, "感恩", "同事幫我頂咗個急會，冇出聲，淨係拍一拍我膊頭。呢啲好意要記住。"],
+[-4, "低落", "今日冇乜特別，只係有啲攰，嗰種瞓極都唔夠嘅攰。"],
+[-3, "開心", "阿媽煲咗老火湯，飲咗兩碗。佢問我夠唔夠咸，我話啱啱好，其實可以再淡啲，但唔想佢下次唔煲。"],
+[-2, "疲倦", "OT 到九點，腦入面剩返漿糊。沖涼嗰陣企喺度瞓著咗一秒。"],
+[-1, "平靜", "今日放工行路返屋企，冇搭車。沿途買咗個菠蘿包，熱辣辣，突然覺得咁就夠。"]
+];
+const diaries = [];
+mySeed.forEach(([off, mood, text]) => diaries.push({ id: nid(), authorId: "u1", offset: off, mood, text, img: null, toCity: "—"}));
+[
+["admin", -3, "平靜", "今日巡咗一次後台，睇住大家嘅日記由零去到而家呢個數。呢個樹窿開始有樹嘅感覺。"],
+["admin", -9, "感恩", "有個用家寫咗句「多謝你睇」，其實我先要多謝佢肯寫。"],
+["u2", -1, "感恩", "今日去咗大澳，睇日落嗰陣諗起阿爺。佢以前成日話，海係唔會呃人嘅。"],
+["u2", -4, "疲倦", "失眠第三晚，數羊數到羊都瞓著。決定起身寫字。"],
+["u3", -1, "開心", "搬屋執嘢，搵返中學嗰本紀念冊。原來我哋真係後生過。"],
+["u3", -3, "平靜", "今日學識整酸種包，失敗咗，但屋企好香。"],
+["u4", -2, "開心", "返工途中見到有人跌咗銀包，追返俾佢，佢請我飲咗罐咖啡。好人好事，記錄在案。"],
+["u4", -1, "平靜", "加我領取免費投資課程，保證回報，名額有限，即刻聯絡，錯過冇下次。"],
+["u5", -2, "低落", "夜晚三點仲未瞓，樓下便利店嘅燈光好似全世界最後一盞燈。"],
+["u5", -5, "疲倦", "今日冇出門，食咗兩餐杯麵。聽日要對自己好啲。"]
+].forEach(([a, off, mood, text]) => diaries.push({ id: nid(), authorId: a, offset: off, mood, text, img: null, toCity: "—"}));
+
+const received = [
+{ id: "r1", offset: 0, city: "香港 · 旺角", img: "rain", opened: false, reply: null,
+text: "陌生人你好。\n今日香港落好大雨，我搭紅色小巴返屋企，成程車啲窗都係霧氣。司機播住舊歌，唔知點解，全車人都冇出聲，好似一齊約好咁，去懷念啲唔知咩。\n我到站嗰陣雨細咗。希望你嗰邊，今日天氣好。"},
+{ id: "r2", offset: -1, city: "日本 · 京都", img: null, opened: true, reply: null,
+text: "你好，我喺京都。\n今日公司裁員，名單冇我，但坐我隔籬嗰個女仔要走。佢走嗰陣笑住講多謝照顧，我返到屋企先喊出嚟。\n大人嘅世界，連喊都要等冇人先得。"},
+{ id: "r3", offset: -2, city: "韓國 · 首爾", img: null, opened: true, reply: null,
+text: "今日打電話俾阿媽，佢又問我食飯未。我話食咗，其實未。\n出嚟外國做嘢第三年，最掛住嘅唔係咩大餐，係佢嗰碗住家湯。"},
+{ id: "r4", offset: -3, city: "英國 · 倫敦", img: null, opened: true, reply: null,
+text: "倫敦下晝四點就天黑。\n今日我買咗束花俾自己，冇咩原因，只係經過花店嗰陣覺得，唔開心嘅日子都要有啲顏色。"}
+];
+
+const messages = [
+{ id: nid(), to: "all", offset: -6, read: true, text: "歡迎嚟到 Listen to me。呢度嘅規矩好簡單：每日一篇，老實寫，溫柔讀。日記入面請勿包含個人資料（電話、地址、真名），俾彼此一個安全嘅樹窿。"},
+{ id: nid(), to: "u1", offset: -2, read: false, text: "小樹你好，見到你就快寫滿 21 篇喇，加油。成為「樹窿」之後，你就可以回覆收到嘅日記——記住回覆只限文字，同埋要溫柔。"}
+];
+
+const CITIES = ["台北", "東京", "首爾", "倫敦", "紐約", "悉尼", "溫哥華", "柏林", "巴黎", "新加坡", "曼谷", "墨爾本"];
+
+/* ---------------- state ---------------- */
+let me = null; // current user object
+let sentToday = false;
+let selectedMood = "平靜";
+let attachedURL = null;
+let adminLongOnly = false;
+
+const myDiaries = () => diaries.filter((d) => d.authorId === me.id).sort((a, b) => b.offset - a.offset || 0);
+const countOf = (uidv) => diaries.filter((d) => d.authorId === uidv).length;
+const isTree = (u) =>!!u.treehole &&!u.revoked;
+const myMessages = () => messages.filter((m) => m.to === "all" || (me && m.to === me.id)).sort((a, b) => a.offset - b.offset).reverse();
+
+/* ---------------- toast / modal ---------------- */
+let toastTimer = null;
+function toast(msg) {
+const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function openModal(html) { $("#modalRoot").innerHTML = '<div class="overlay" id="overlay"><div class="modal">' + html + "</div></div>";}
+function closeModal() { $("#modalRoot").innerHTML = "";}
+document.addEventListener("click", (e) => { if (e.target && e.target.id === "overlay") closeModal();});
+
+/* ---------------- login ---------------- */
+$("#googleBtn").addEventListener("click", () => {
+openModal(
+"<h3>選擇帳戶</h3><p>以 Google 帳戶繼續登入 Listen to me（展示版示範帳戶）。</p>" +
+users.filter((u) => u.id === "u1" || u.role === "admin").map((u) =>
+'<button class="acct" type="button" data-login="' + u.id + '">' +
+'<span class="avatar">' + esc(u.name.slice(0, 1)) + "</span>" +
+"<span><b>" + esc(u.name) + (u.blocked? "（已被封鎖）": "") + "</b><span>" + esc(u.email) + (u.role === "admin"? " · 管理員，可入後台": "") + "</span></span></button>"
+).join("") +
+'<div class="row"><button class="btn ghost" type="button" data-close>取消</button></div>'
+);
+});
+document.addEventListener("click", (e) => {
+const c = e.target.closest("[data-close]"); if (c) { closeModal(); return;}
+const l = e.target.closest("[data-login]"); if (l) { loginAs(l.getAttribute("data-login"));}
+});
+function loginAs(id) {
+me = userById(id);
+closeModal();
+$("#loginView").classList.add("hidden");
+$("#appView").classList.remove("hidden");
+if (me.blocked) {
+$("#blockedView").classList.remove("hidden");
+$("#userArea").classList.add("hidden");
+$("#adminBtn").classList.add("hidden");
+} else {
+$("#blockedView").classList.add("hidden");
+$("#userArea").classList.remove("hidden");
+$("#adminBtn").classList.toggle("hidden", me.role!== "admin");
+}
+renderAll();
+window.scrollTo({ top: 0});
+toast("歡迎返嚟，" + me.name);
+}
+function logout() {
+me = null; sentToday = false; attachedURL = null;
+$("#appView").classList.add("hidden");
+$("#loginView").classList.remove("hidden");
+$("#adminArea").classList.add("hidden");
+$("#userArea").classList.remove("hidden");
+window.scrollTo({ top: 0});
+}
+$("#logoutBtn").addEventListener("click", logout);
+$("#blockedLogout").addEventListener("click", logout);
+
+/* ---------------- tabs ---------------- */
+$$("#tabs .tab").forEach((tab) => tab.addEventListener("click", () => switchTab(tab.getAttribute("data-tab"))));
+function switchTab(name) {
+$$("#tabs .tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === name));
+["write", "received", "mine", "messages"].forEach((n) => $("#tab-" + n).classList.toggle("hidden", n!== name));
+if (name === "messages") { myMessages().forEach((m) => (m.read = true)); renderDots();}
+if (name === "received") renderDots();
+}
+function renderDots() {
+if (!me) return;
+const unopened = received.some((r) => r.offset === 0 &&!r.opened);
+$("#recvDot").classList.toggle("hidden",!unopened);
+const unread = myMessages().some((m) =>!m.read);
+$("#msgDot").classList.toggle("hidden",!unread);
+}
+
+/* ---------------- compose ---------------- */
+$("#diaryText").addEventListener("input", (e) => { $("#charCount").textContent = e.target.value.length;});
+$("#moodRow").addEventListener("click", (e) => {
+const b = e.target.closest(".mood"); if (!b) return;
+selectedMood = b.getAttribute("data-mood");
+$$("#moodRow .mood").forEach((m) => m.classList.toggle("sel", m === b));
+});
+$("#photoInput").addEventListener("change", (e) => {
+const f = e.target.files && e.target.files[0];
+if (!f) return;
+if (attachedURL && attachedURL.startsWith("blob:")) URL.revokeObjectURL(attachedURL);
+attachedURL = URL.createObjectURL(f);
+$("#attachImg").src = attachedURL;
+$("#attachPreview").classList.remove("hidden");
+$("#attachName").textContent = f.name;
+});
+$("#attachRemove").addEventListener("click", () => {
+attachedURL = null; $("#photoInput").value = "";
+$("#attachPreview").classList.add("hidden"); $("#attachName").textContent = "可選，JPG / PNG 都得";
+});
+$("#sendBtn").addEventListener("click", () => {
+const text = $("#diaryText").value.trim();
+if (!text) { toast("寫低啲嘢先寄啦，幾個字都得。"); $("#diaryText").focus(); return;}
+const city = CITIES[Math.floor(Math.random() * CITIES.length)];
+diaries.push({ id: nid(), authorId: me.id, offset: 0, mood: selectedMood, text, img: attachedURL, toCity: city});
+sentToday = true;
+const wasTree = isTree(me);
+let unlocked = false;
+if (countOf(me.id) > 20 &&!me.treehole &&!me.revoked) { me.treehole = true; unlocked = true;}
+renderAll();
+$("#sentDetail").textContent = "佢去咗" + city + "一位陌生人手上，對方會喺 app 入面收到。";
+if (unlocked &&!wasTree) {
+openModal(
+'<div class="celebrate"><div class="ring">' +
+'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#b97a14" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M9 15a6 6 0 0 1-6-6c0-2.8-3.8 2-5 2 0 3.8.8 5 2a6 6 0 0 1 2 3 6 6 0 0 1 3-2c1.2-1.2 3-2 5-2 1.2 1.2 2 3 2 5a6 6 0 0 1-6 6"/><path d="M12 15a3 3 0 1 0 0-6"/></svg>' +
+"</div><h3>成就解鎖：「樹窿」</h3>" +
+"<p>你已經寫咗超過 20 篇日記。由而家起，你可以回覆你收到嘅日記（只限文字回覆）。去「收到的日記」試下啦。</p>" +
+'<div class="row" style="justify-content:center"><button class="btn" type="button" data-close>好，知道喇</button></div></div>'
+);
+} else {
+toast("已寄出，收件人：" + city + "嘅一位陌生人");
+}
+});
+
+/* ---------------- render: user ---------------- */
+function renderTop() {
+$("#topAvatar").textContent = me.name.slice(0, 1);
+$("#topName").innerHTML = esc(me.name) + (isTree(me)? '<span class="badge-tree">樹窿</span>': "");
+$("#topEmail").textContent = me.email;
+$("#todayLabel").textContent = todayFull();
+}
+function renderProgress() {
+const n = countOf(me.id);
+const tree = isTree(me);
+$("#progressBar").style.width = Math.min(100, Math.round((n / 21) * 100)) + "%";
+$("#progressCount").textContent = "已寫 " + n + " 篇";
+if (tree) {
+$("#progressTitle").textContent = "你已經係「樹窿」";
+$("#progressSub").textContent = "回覆功能已解鎖：你可以喺「收到的日記」入面，以文字回覆陌生人。";
+$("#progressLeft").textContent = "成就已達成";
+} else if (me.revoked) {
+$("#progressTitle").textContent = "「樹窿」成就已被收回";
+$("#progressSub").textContent = "管理員已收回你嘅成就同回覆功能。寫日記功能不受影響。";
+$("#progressLeft").textContent = "回覆功能已停用";
+} else {
+$("#progressTitle").textContent = "「樹窿」成就進度";
+$("#progressSub").textContent = "寫超過 20 篇日記（即第 21 篇）就會解鎖，可以回覆收到嘅日記。";
+$("#progressLeft").textContent = "仲差 " + Math.max(0, 21 - n) + " 篇";
+}
+}
+function renderComposeState() {
+$("#composeForm").classList.toggle("hidden", sentToday);
+$("#sentState").classList.toggle("hidden",!sentToday);
+$("#todayPill").textContent = sentToday? "今日已寄出": "今日仲未寫";
+$("#todayPill").classList.toggle("done", sentToday);
+}
+function replyZoneHTML(r) {
+if (r.reply) {
+return '<div class="reply-zone"><div class="my-reply"><div class="who">你嘅回覆 · 已傳送俾對方（文字）</div><div class="txt">' + esc(r.reply) + "</div></div></div>";
+}
+if (isTree(me)) {
+return '<div class="reply-zone"><div class="reply-box">' +
+'<textarea id="reply-' + r.id + '" maxlength="500" placeholder="以文字回覆呢位陌生人……"></textarea>' +
+'<div class="row"><span class="hint">「樹窿」專屬功能 · 只限文字回覆</span>' +
+'<button class="btn small" type="button" data-reply="' + r.id + '">傳送回覆</button></div></div></div>';
+}
+return '<div class="reply-zone"><div class="reply-lock">' +
+'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:2px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
+"<span><b>只可以睇，唔可以回覆。</b> 寫超過 20 篇日記解鎖「樹窿」成就之後，先可以回覆收到嘅日記（你而家寫咗 " + countOf(me.id) + " 篇）。</span></div></div>";
+}
+function letterHTML(r) {
+return '<article class="letter"><div class="from"><span>來自 <b>' + esc(r.city) + "</b> 嘅一位陌生人</span><span>" + dateLabel(r.offset) + "</span></div>" +
+'<div class="body">' + esc(r.text) + "</div>" +
+(r.img === "rain"? '<img class="attach" src="assets/img-f6a79205d488.webp" alt="陌生人日記附圖：雨夜街道" />': (r.img? '<img class="attach" src="' + r.img + '" alt="陌生人日記附圖" />': "")) +
+replyZoneHTML(r) + "</article>";
+}
+function renderReceived() {
+const today = received.find((r) => r.offset === 0);
+const box = $("#todayLetter");
+if (today &&!today.opened) {
+box.innerHTML = '<div class="sealed" data-open-letter="' + today.id + '" role="button" tabindex="0">' +
+'<div class="env"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#b97a14" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></div>' +
+"<b>今日有一封日記等緊你</b><p>來自一位陌生人 · 每日只會有一封 · 撳入嚟拆開</p></div>";
+} else if (today) {
+box.innerHTML = letterHTML(today);
+} else {
+box.innerHTML = '<div class="empty">今日嗰封仲喺路上，聽日再嚟睇下。</div>';
+}
+const past = received.filter((r) => r.offset < 0);
+$("#pastLetters").innerHTML = past.length? past.map(letterHTML).join(""): '<div class="empty">暫時未有其他日記。</div>';
+}
+function renderMine() {
+const list = myDiaries();
+$("#mineList").innerHTML = list.length? list.map((d) =>
+'<article class="mine-item"><div class="head"><span>' + dateLabel(d.offset) + " · 心情：" + esc(d.mood || "平靜") + "</span><span>" +
+(d.offset === 0 && sentToday? "已寄出 → " + esc(d.toCity): d.offset === 0? "今日": "已寄出") + "</span></div>" +
+'<div class="txt">' + esc(d.text) + "</div>" +
+(d.img === "rain"? '<img src="assets/img-f6a79205d488.webp" alt="日記附圖" />': (d.img? '<img src="' + d.img + '" alt="日記附圖" />': "")) +
+"</article>"
+).join(""): '<div class="empty">你仲未寫過日記，去「寫日記」寫第一篇啦。</div>';
+}
+function renderMessages() {
+const list = myMessages();
+$("#msgList").innerHTML = list.length? list.map((m) =>
+'<article class="msg-item"><div class="head"><b>Listen to me 團隊</b><span>' + dateLabel(m.offset) + "</span></div>" +
+'<div class="txt">' + esc(m.text) + "</div></article>"
+).join(""): '<div class="empty">暫時冇站內訊息。</div>';
+}
+
+/* ---------------- admin ---------------- */
+$("#adminBtn").addEventListener("click", () => {
+$("#userArea").classList.add("hidden");
+$("#adminArea").classList.remove("hidden");
+renderAdmin(); window.scrollTo({ top: 0});
+});
+$("#backToApp").addEventListener("click", () => {
+$("#adminArea").classList.add("hidden");
+$("#userArea").classList.remove("hidden");
+renderAll();
+});
+$("#adminFilterAll").addEventListener("click", () => { adminLongOnly = false; renderAdminDiaries();});
+$("#adminFilterFlag").addEventListener("click", () => { adminLongOnly = true; renderAdminDiaries();});
+
+function renderAdmin() {
+const regular = users.filter((u) => u.role!== "admin");
+$("#statUsers").textContent = regular.length;
+$("#statDiaries").textContent = diaries.length;
+$("#statTree").textContent = regular.filter(isTree).length;
+$("#statBlocked").textContent = regular.filter((u) => u.blocked).length;
+$("#adminUsers").innerHTML = regular.map((u) =>
+'<div class="user-row"><div class="top"><div><b>' + esc(u.name) + "</b>" +
+(isTree(u)? '<span class="badge-tree">樹窿</span>': "") +
+'<div class="meta">' + esc(u.email) + " · 已寫 " + countOf(u.id) + " 篇 · 註冊：" + esc(u.joined) + "</div></div>" +
+'<span class="status ' + (u.blocked? "blocked": "ok") + '">' + (u.blocked? "已封鎖": "正常") + "</span></div>" +
+'<div class="actions">' +
+'<button class="btn small" type="button" data-admin-msg="' + u.id + '">發送訊息</button>' +
+(isTree(u)
+? '<button class="btn warn small" type="button" data-admin-tree="' + u.id + '">收回「樹窿」成就</button>'
+: '<button class="btn ghost small" type="button" data-admin-tree="' + u.id + '">授予「樹窿」成就</button>') +
+(u.blocked
+? '<button class="btn ghost small" type="button" data-admin-block="' + u.id + '">解除封鎖</button>'
+: '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
+"</div></div>"
+).join("");
+renderAdminDiaries();
+}
+function renderAdminDiaries() {
+let list = diaries.slice().sort((a, b) => a.offset - b.offset);
+if (adminLongOnly) list = list.filter((d) => d.text.length > 40);
+$("#adminDiaries").innerHTML = list.length? list.map((d) => {
+const a = userById(d.authorId);
+return '<div class="admin-diary"><div class="top"><div><b>' + esc(a? a.name: "—") + '</b> <span class="meta" style="color:var(--muted);font-size:.82rem">' + esc(a? a.email: "") + "</span>" +
+'<div class="meta" style="color:var(--muted);font-size:.82rem">' + dateLabel(d.offset) + " · 心情：" + esc(d.mood || "平靜") + "</div></div>" +
+'<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
+'<div class="txt">' + esc(d.text) + "</div>" +
+(d.img === "rain"? '<img src="assets/img-f6a79205d488.webp" alt="日記附圖" />': (d.img? '<img src="' + d.img + '" alt="日記附圖" />': "")) +
+"</div>";
+}).join(""): '<div class="empty">冇符合條件嘅日記。</div>';
+}
+document.addEventListener("click", (e) => {
+const open = e.target.closest("[data-open-letter]");
+if (open) {
+const r = received.find((x) => x.id === open.getAttribute("data-open-letter"));
+if (r) { r.opened = true; renderReceived(); renderDots(); toast("拆開咗今日嘅日記");}
+return;
+}
+const rep = e.target.closest("[data-reply]");
+if (rep) {
+const id = rep.getAttribute("data-reply");
+const ta = $("#reply-" + id);
+const val = ta? ta.value.trim(): "";
+if (!val) { toast("寫低你想回覆嘅文字先。"); return;}
+const r = received.find((x) => x.id === id);
+if (r) { r.reply = val; renderReceived(); toast("回覆已傳送俾對方");}
+return;
+}
+const am = e.target.closest("[data-admin-msg]");
+if (am) {
+const u = userById(am.getAttribute("data-admin-msg"));
+openModal("<h3>發送訊息俾 " + esc(u.name) + "</h3><p>訊息會出現喺對方 app 入面嘅「站內訊息」，唔會經電郵。</p>" +
+'<textarea id="adminMsgText" maxlength="500" placeholder="寫低你想同佢講嘅嘢……"></textarea>' +
+'<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+'<button class="btn" type="button" data-admin-send="' + u.id + '">傳送</button></div>');
+return;
+}
+const as = e.target.closest("[data-admin-send]");
+if (as) {
+const u = userById(as.getAttribute("data-admin-send"));
+const val = $("#adminMsgText").value.trim();
+if (!val) { toast("寫低訊息內容先。"); return;}
+messages.push({ id: nid(), to: u.id, offset: 0, read: false, text: val});
+closeModal(); renderMessages(); renderDots();
+toast("訊息已傳送俾 " + u.name);
+return;
+}
+const at = e.target.closest("[data-admin-tree]");
+if (at) {
+const u = userById(at.getAttribute("data-admin-tree"));
+if (isTree(u)) { u.treehole = false; u.revoked = true; toast("已收回 " + u.name + " 嘅「樹窿」成就同回覆功能");}
+else { u.treehole = true; u.revoked = false; toast("已授予 " + u.name + "「樹窿」成就");}
+renderAdmin(); if (me && me.id === u.id) renderAll();
+return;
+}
+const ab = e.target.closest("[data-admin-block]");
+if (ab) {
+const u = userById(ab.getAttribute("data-admin-block"));
+u.blocked =!u.blocked;
+toast(u.blocked? "已封鎖 " + u.name: "已解除封鎖 " + u.name);
+renderAdmin();
+if (me && me.id === u.id && u.blocked) {
+$("#userArea").classList.add("hidden"); $("#adminArea").classList.add("hidden");
+$("#blockedView").classList.remove("hidden");
+}
+return;
+}
+const ad = e.target.closest("[data-admin-del]");
+if (ad) {
+const d = diaries.find((x) => x.id === ad.getAttribute("data-admin-del"));
+if (!d) return;
+const a = userById(d.authorId);
+openModal("<h3>永久刪除呢篇日記？</h3><p>作者：" + esc(a? a.name: "—") + " · " + dateLabel(d.offset) + "<br>刪除之後冇得復原，作者嘅「我的日記」入面都會消失。</p>" +
+'<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+'<button class="btn danger" type="button" data-admin-del-confirm="' + d.id + '">永久刪除</button></div>');
+return;
+}
+const adc = e.target.closest("[data-admin-del-confirm]");
+if (adc) {
+const idx = diaries.findIndex((x) => x.id === adc.getAttribute("data-admin-del-confirm"));
+if (idx >= 0) diaries.splice(idx, 1);
+closeModal(); renderAdmin(); if (me) { renderProgress(); renderMine();}
+toast("日記已永久刪除");
+return;
+}
+});
+
+/* ---------------- export ---------------- */
+function download(name, text) {
+const blob = new Blob([text], { type: "text/plain;charset=utf-8"});
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob); a.download = name;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function diaryTextBlock(d, withAuthor) {
+const a = userById(d.authorId);
+return (withAuthor? "作者：" + (a? a.name + " <" + a.email + ">": "—") + "\n": "") +
+"日期：" + dateLabel(d.offset) + "　心情：" + (d.mood || "平靜") + "\n" + d.text + "\n";
+}
+$("#exportMine").addEventListener("click", () => {
+const list = myDiaries().slice().reverse();
+const out = "Listen to me — 我的日記（" + me.name + "）\n共 " + list.length + " 篇\n============================\n\n" +
+list.map((d) => diaryTextBlock(d, false)).join("\n----------------------------\n\n");
+download("listen-to-me-我的日記.txt", out);
+toast("已匯出，可以用嚟整實體日記本");
+});
+$("#exportAll").addEventListener("click", () => {
+const list = diaries.slice().sort((a, b) => a.offset - b.offset).reverse();
+const out = "Listen to me — 全部日記匯出（管理員）\n共 " + list.length + " 篇\n============================\n\n" +
+list.map((d) => diaryTextBlock(d, true)).join("\n----------------------------\n\n");
+download("listen-to-me-全部日記.txt", out);
+toast("已匯出全部日記");
+});
+
+function renderAll() {
+if (!me) return;
+renderTop(); renderProgress(); renderComposeState();
+renderReceived(); renderMine(); renderMessages(); renderDots();
+}
+</script>
+</body>
+</html>
