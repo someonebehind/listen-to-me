@@ -175,6 +175,10 @@
       .report-btn{background:none; border:none; color:var(--muted); font-size:.78rem; padding:4px 6px; min-height:0; text-decoration:underline; text-underline-offset:3px}
       .report-btn:hover{color:var(--danger)}
       .report-done{color:var(--muted); font-size:.78rem}
+      .letter-actions{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+      .contact-line{margin:16px 0 0; text-align:center; font-size:.85rem; color:var(--muted)}
+      .contact-line a{color:var(--brand); font-weight:700}
+      footer a{color:var(--brand); font-weight:700}
 
       /* ---------- mine / messages ---------- */
       .mine-item{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
@@ -270,7 +274,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0219-report -->
+<!-- listen-to-me build: 20261223-0329-block-filter-contact -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -296,6 +300,7 @@
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
             以 Google 帳戶登入
           </button>
+          <p class="contact-line">聯絡我哋：<a href="mailto:pcraig633@gmail.com">pcraig633@gmail.com</a></p>
           <div class="login-error hidden" id="loginError" role="alert"></div>
           <div class="login-recovery hidden" id="loginRecovery">
             <button class="btn ghost" id="loginSignOutBtn" type="button">登出</button>
@@ -406,6 +411,8 @@
               <button class="btn ghost" id="exportMine" type="button">匯出我的日記（.txt）</button>
             </div>
             <div id="mineList"></div>
+            <h2 class="section-title">已封鎖作者</h2>
+            <div id="blocksList"></div>
           </section>
 
           <!-- REPLIES HISTORY -->
@@ -482,7 +489,7 @@
 
         </div>
 
-        <footer>Listen to me — 每日一篇，寄俾世界上一位陌生人。</footer>
+        <footer>Listen to me — 每日一篇，寄俾世界上一位陌生人。<br />聯絡我哋：<a href="mailto:pcraig633@gmail.com">pcraig633@gmail.com</a></footer>
       </div>
     </div>
 
@@ -570,6 +577,8 @@ let adminMsgHistory = [];      // 管理員曾發俾檔案頁用家嘅訊息（m
 let adminMsgHistoryUid = null;
 let adminMsgHistoryLoaded = false;
 let adminMsgUnsub = null;
+let myBlocksArr = [];              // 自己封鎖咗嘅作者（blocks 集合，blockerId == 自己 uid）
+let blockedAuthorIds = new Set();  // 被自己封鎖嘅作者 uid 集合，派送嗰陣要跳過
 
 /* ---------------- 後台列表顯示偏好（localStorage，只影響顯示，唔改任何資料） ---------------- */
 function adminPrefGet(key, fallback) {
@@ -842,6 +851,7 @@ function teardownData() {
   stopAdminMsgListener(); adminMsgHistory = []; adminMsgHistoryUid = null; adminMsgHistoryLoaded = false;
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   myReportsArr = []; reportedDiaryIds = new Set(); adminReports = [];
+  myBlocksArr = []; blockedAuthorIds = new Set();
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
   openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
@@ -893,6 +903,12 @@ function startData() {
     reportedDiaryIds = new Set(myReportsArr.map((r) => r.diaryId).filter(Boolean));
     renderReceived();
   }, (err) => showError("讀取檢舉紀錄失敗", err)));
+  dataUnsubs.push(db.collection("blocks").where("blockerId", "==", uid).onSnapshot((snap) => {
+    myBlocksArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    blockedAuthorIds = new Set(myBlocksArr.map((b) => b.blockedId).filter(Boolean));
+    renderBlocks(); renderReceived();
+  }, (err) => showError("讀取封鎖名單失敗", err)));
 }
 
 function findDiaryById(id) {
@@ -956,7 +972,13 @@ async function attemptDelivery() {
   try {
     // 用派送池抽籤：pool 記錄只得作者同日期，冇日記內容
     const snap = await db.collection("pool").limit(100).get();
-    let candidates = snap.docs.filter((d) => d.data().authorId !== uid);
+    // 跳過自己封鎖咗嘅作者：先攞返最新封鎖名單，屬於被封鎖作者嘅池記錄直接跳過，
+    // 唔領取、唔刪除嗰條池記錄（其他人仲抽到），繼續試下一封
+    try {
+      const bSnap = await db.collection("blocks").where("blockerId", "==", uid).get();
+      bSnap.docs.forEach((d) => { if (d.data().blockedId) blockedAuthorIds.add(d.data().blockedId); });
+    } catch (e) { console.error("派送前讀取封鎖名單失敗（派送照常）", e); }
+    let candidates = snap.docs.filter((d) => d.data().authorId !== uid && !blockedAuthorIds.has(d.data().authorId));
     // 隨機洗牌
     for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = candidates[i]; candidates[i] = candidates[j]; candidates[j] = t; }
     let delivered = false;
@@ -1012,6 +1034,39 @@ function renderDots() {
   $("#recvDot").classList.toggle("hidden", !unopened);
   const hasNewMsg = messagesArr.some((m) => !msgSeenSet.has(m.id));
   $("#msgDot").classList.toggle("hidden", !hasNewMsg);
+}
+
+/* ---------------- 內容檢查（敏感字過濾） ----------------
+   只喺寄出嗰一刻、喺用家自己部機上面做檢查，內文同命中結果唔會傳去任何新地方。
+   字表刻意保守：寧願漏一啲，都唔好攔截正常抒情文字。 */
+const CONTENT_RULES = [
+  { label: "粗口或辱罵字眼", patterns: [
+    /屌|撚|閪|仆街|冚家鏟|戇鳩|婊子|王八蛋/,
+    /\bfuck/i, /\bshit\b/i, /\bbitch/i, /\bbastard\b/i, /\basshole\b/i, /\bwhore\b/i, /\bslut\b/i, /\bcunt\b/i, /\bnigger\b/i
+  ]},
+  { label: "色情或露骨字眼", patterns: [
+    /性交|口交|肛交|約炮|援交|自慰|射精|色情片|裸聊|嫖娼/,
+    /\bporn/i, /\bblow\s?job\b/i, /\bhand\s?job\b/i, /\bmasturbat/i, /\bcumshot\b/i
+  ]},
+  { label: "暴力或威脅字眼", patterns: [
+    /殺死你|殺咗你|殺了你|殺你全家|我要殺|斬死你|打死你|炸死你|燒死你|捅死你|刺死你|杀死你|杀了你|杀你全家|我要杀|斩死你|烧死你/,
+    /\bkill you\b/i, /\bi(?:'ll| will) kill\b/i, /\bmurder you\b/i, /\bi(?:'ll| will) murder\b/i
+  ]},
+  { label: "個人資料（電話號碼或電郵地址）", patterns: [
+    /\d{8,}/,
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
+  ]}
+];
+function checkContent(text) {
+  const t = String(text || "");
+  for (const rule of CONTENT_RULES) {
+    for (const p of rule.patterns) { if (p.test(t)) return rule.label; }
+  }
+  return null;
+}
+function showContentWarning(category, what) {
+  openModal("<h3>暫時未能寄出</h3><p>你嘅" + what + "入面似乎包含「" + category + "」。為咗保護其他用家，請修改之後再寄出。</p>" +
+    '<div class="row"><button class="btn" type="button" data-close>返去修改</button></div>');
 }
 
 /* ---------------- compose ---------------- */
@@ -1080,6 +1135,8 @@ $("#sendBtn").addEventListener("click", async () => {
   if (!me || me.blocked) return;
   const text = $("#diaryText").value.trim();
   if (!text) { toast("寫低啲嘢先寄啦，幾個字都得。"); $("#diaryText").focus(); return; }
+  const diaryHit = checkContent(text);
+  if (diaryHit) { showContentWarning(diaryHit, "日記"); return; }
   if (!isAdminMe() && sentTodayCheck()) { toast("你今日已經寫咗一篇喇，聽日再嚟。"); return; }
   const btn = $("#sendBtn"); btn.disabled = true;
   const prevCount = diaryCountOf(me);
@@ -1231,10 +1288,14 @@ function renderRepliesHistory() {
   }).join("") : '<div class="empty">暫時未有人回覆你嘅日記。</div>';
 }
 function reportZoneHTML(d) {
-  if (reportedDiaryIds.has(d.id)) {
-    return '<div class="report-row"><span class="report-done">已檢舉</span></div>';
-  }
-  return '<div class="report-row"><button class="report-btn" type="button" data-report="' + d.id + '">檢舉</button></div>';
+  // 封鎖掣同檢舉掣放埋同一行，同樣係細字低調樣式；作者全程匿名，唔顯示任何身份資料
+  const blockPart = (d.authorId && blockedAuthorIds.has(d.authorId))
+    ? '<span class="report-done">已封鎖呢位作者</span>'
+    : '<button class="report-btn" type="button" data-block-author="' + d.id + '">封鎖呢位作者</button>';
+  const reportPart = reportedDiaryIds.has(d.id)
+    ? '<span class="report-done">已檢舉</span>'
+    : '<button class="report-btn" type="button" data-report="' + d.id + '">檢舉</button>';
+  return '<div class="report-row letter-actions"><span>' + blockPart + "</span><span>" + reportPart + "</span></div>";
 }
 function letterHTML(d) {
   return '<article class="letter"><div class="from"><span>來自一位<b>陌生人</b>嘅日記</span><span>' + labelFromDateStr(d.date) + "</span></div>" +
@@ -1283,10 +1344,25 @@ function renderMessages() {
     '<div class="txt">' + esc(m.text) + "</div></article>"
   ).join("") : '<div class="empty">暫時冇站內訊息。</div>';
 }
+function renderBlocks() {
+  const box = $("#blocksList");
+  if (!box) return;
+  const list = myBlocksArr.slice().sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">你未封鎖任何作者。<br><span style="font-size:.85rem">喺「收到的日記」入面，你可以封鎖唔想再收到佢日記嘅作者。</span></div>';
+    return;
+  }
+  // 作者係匿名：只顯示封鎖總數、封鎖日期同解除掣，唔顯示任何身份資料
+  box.innerHTML = '<p style="color:var(--muted);font-size:.88rem;margin:0 0 10px">你已封鎖 ' + list.length + ' 位作者，唔會再收到佢哋嘅日記。</p>' +
+    list.map((b) =>
+      '<article class="mine-item"><div class="head" style="margin-bottom:0;align-items:center"><span>封鎖日期：' + labelFromTs(b.createdAt) + "</span>" +
+      '<button class="btn ghost small" type="button" data-unblock-block="' + b.id + '">解除封鎖</button></div></article>'
+    ).join("");
+}
 function renderAll() {
   if (!me) return;
   renderTop(); renderProgress(); renderComposeState();
-  renderReceived(); renderMine(); renderMessages(); renderRepliesHistory(); renderDots();
+  renderReceived(); renderMine(); renderMessages(); renderRepliesHistory(); renderBlocks(); renderDots();
 }
 
 /* ---------------- delegated clicks: letters / replies ---------------- */
@@ -1329,6 +1405,51 @@ document.addEventListener("click", async (e) => {
     } catch (err) { showError("送出檢舉失敗", err); rps.disabled = false; }
     return;
   }
+  const blk = e.target.closest("[data-block-author]");
+  if (blk) {
+    const id = blk.getAttribute("data-block-author");
+    const d = receivedArr.find((x) => x.id === id);
+    if (!d || !d.authorId) return;
+    if (blockedAuthorIds.has(d.authorId)) { toast("你已經封鎖咗呢位作者。"); return; }
+    openModal("<h3>封鎖呢位作者？</h3><p>封鎖之後，你唔會再收到呢位作者嘅日記。對方唔會知道你封鎖咗佢；呢篇日記會保留喺你嘅記錄入面。</p>" +
+      '<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+      '<button class="btn danger" type="button" data-block-confirm="' + id + '">封鎖</button></div>');
+    return;
+  }
+  const blkc = e.target.closest("[data-block-confirm]");
+  if (blkc) {
+    const id = blkc.getAttribute("data-block-confirm");
+    const d = receivedArr.find((x) => x.id === id);
+    if (!d || !d.authorId) { closeModal(); return; }
+    if (blockedAuthorIds.has(d.authorId)) { closeModal(); toast("你已經封鎖咗呢位作者。"); return; }
+    blkc.disabled = true;
+    try {
+      // blocks 紀錄只寫三個欄位：封鎖者、被封鎖作者、時間，唔加其他嘢
+      await db.collection("blocks").add({
+        blockerId: authUser.uid,
+        blockedId: d.authorId,
+        createdAt: FV.serverTimestamp()
+      });
+      blockedAuthorIds.add(d.authorId);
+      closeModal();
+      renderReceived(); renderBlocks();
+      toast("已封鎖呢位作者，你唔會再收到佢嘅日記。");
+    } catch (err) { showError("封鎖作者失敗", err); blkc.disabled = false; }
+    return;
+  }
+  const unb = e.target.closest("[data-unblock-block]");
+  if (unb) {
+    const bid = unb.getAttribute("data-unblock-block");
+    unb.disabled = true;
+    try {
+      await db.collection("blocks").doc(bid).delete();
+      myBlocksArr = myBlocksArr.filter((b) => b.id !== bid);
+      blockedAuthorIds = new Set(myBlocksArr.map((b) => b.blockedId).filter(Boolean));
+      renderBlocks(); renderReceived();
+      toast("已解除封鎖，你之後可能會再次收到呢位作者嘅日記。");
+    } catch (err) { showError("解除封鎖失敗", err); unb.disabled = false; }
+    return;
+  }
   const rep = e.target.closest("[data-reply]");
   if (rep) {
     if (!isTree(me)) { toast("未解鎖「熟悉的陌生人」，暫時唔可以回覆。"); return; }
@@ -1339,6 +1460,8 @@ document.addEventListener("click", async (e) => {
     const ta = $("#reply-" + id);
     const val = ta ? ta.value.trim() : "";
     if (!val) { toast("寫低你想回覆嘅文字先。"); return; }
+    const replyHit = checkContent(val);
+    if (replyHit) { showContentWarning(replyHit, "回覆"); return; }
     rep.disabled = true;
     try {
       await db.collection("replies").add({ diaryId: id, fromId: authUser.uid, text: val, createdAt: FV.serverTimestamp() });
