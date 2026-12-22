@@ -248,13 +248,13 @@
     </style>
   <meta property="og:type" content="website" />
 <meta property="og:title" content="Listen to me" />
-<meta property="og:description" content="每日一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。寫滿 21 篇解鎖「樹窿」成就。" />
+<meta property="og:description" content="每日一篇日記，隨機送俾世界上一個陌生人；每日亦只收到一封。寫滿 21 篇解鎖「熟悉的陌生人」成就。" />
 <meta property="og:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261222-1409-sameorigin-auth -->
+<!-- listen-to-me build: 20261223-0047-familiar-stranger -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -314,6 +314,7 @@
             <button class="tab active" data-tab="write" type="button">寫日記</button>
             <button class="tab" data-tab="received" type="button">收到的日記<span class="dot hidden" id="recvDot"></span></button>
             <button class="tab" data-tab="mine" type="button">我的日記</button>
+            <button class="tab" data-tab="replies" type="button">回覆紀錄</button>
             <button class="tab" data-tab="messages" type="button">站內訊息<span class="dot hidden" id="msgDot"></span></button>
           </nav>
 
@@ -368,7 +369,7 @@
             </div>
 
             <div class="card progress-card" id="progressCard">
-              <h2 id="progressTitle">「樹窿」成就進度</h2>
+              <h2 id="progressTitle">「熟悉的陌生人」成就進度</h2>
               <p class="sub" id="progressSub">寫超過 20 篇日記（即第 21 篇）就會解鎖，可以回覆收到嘅日記。</p>
               <div class="bar"><i id="progressBar" style="width:0%"></i></div>
               <div class="progress-nums"><span id="progressCount">已寫 0 篇</span><span id="progressLeft">仲差 21 篇</span></div>
@@ -391,6 +392,14 @@
             <div id="mineList"></div>
           </section>
 
+          <!-- REPLIES HISTORY -->
+          <section id="tab-replies" class="hidden">
+            <h2 class="section-title" style="margin-top:2px">我回覆過的</h2>
+            <div id="myRepliesList"></div>
+            <h2 class="section-title">回覆我的</h2>
+            <div id="incomingRepliesList"></div>
+          </section>
+
           <!-- MESSAGES -->
           <section id="tab-messages" class="hidden">
             <div id="msgList"></div>
@@ -409,7 +418,7 @@
           <div class="stats">
             <div class="stat"><b id="statUsers">0</b><span>註冊用家</span></div>
             <div class="stat"><b id="statDiaries">0</b><span>日記總數</span></div>
-            <div class="stat"><b id="statTree">0</b><span>「樹窿」用家</span></div>
+            <div class="stat"><b id="statTree">0</b><span>「熟悉的陌生人」用家</span></div>
             <div class="stat"><b id="statBlocked">0</b><span>已封鎖用家</span></div>
           </div>
 
@@ -491,6 +500,8 @@ let messagesArr = [];
 let repliesMap = {};           // diaryId -> [reply]
 let repliesLoaded = {};
 let repliesLoading = {};
+let myRepliesArr = [];         // replies where fromId == me (from replies collection)
+let replyDiaryCache = {};      // diaryId -> diary data (for reply history excerpts)
 let openedSet = new Set();     // 已打開過嘅日記 id（內容由 localStorage 持久保存，見 loadOpenedSet／saveOpenedSet）
 let noLetterToday = false;
 let deliveryBusy = false;
@@ -725,6 +736,7 @@ function teardownData() {
   dataUnsubs = []; dataStarted = false;
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
+  myRepliesArr = []; replyDiaryCache = {};
   openedSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
 }
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
@@ -755,6 +767,32 @@ function startData() {
   };
   dataUnsubs.push(db.collection("messages").where("to", "==", uid).onSnapshot(onMsg, (err) => showError("讀取站內訊息失敗", err)));
   dataUnsubs.push(db.collection("messages").where("to", "==", "all").onSnapshot(onMsg, (err) => showError("讀取站內訊息失敗", err)));
+  dataUnsubs.push(db.collection("replies").where("fromId", "==", uid).onSnapshot((snap) => {
+    myRepliesArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    // 同步返入 repliesMap，令「收到的日記」嗰邊判斷「回覆過未」都用返同一份真實紀錄
+    myRepliesArr.forEach((r) => {
+      if (!r.diaryId) return;
+      const arr = repliesMap[r.diaryId] || [];
+      if (!arr.some((x) => x.id === r.id)) { arr.push(r); arr.sort((a, b) => tsMillis(a.createdAt) - tsMillis(b.createdAt)); repliesMap[r.diaryId] = arr; }
+    });
+    ensureReplyDiaries(myRepliesArr);
+    renderReceived(); renderRepliesHistory();
+  }, (err) => showError("讀取回覆紀錄失敗", err)));
+}
+
+function findDiaryById(id) {
+  return receivedArr.find((d) => d.id === id) || myDiariesArr.find((d) => d.id === id) || replyDiaryCache[id] || null;
+}
+function ensureReplyDiaries(list) {
+  list.forEach((r) => {
+    if (!r.diaryId || findDiaryById(r.diaryId) || replyDiaryCache[r.diaryId] === null) return;
+    replyDiaryCache[r.diaryId] = null; // 標記載入中，避免重複讀取
+    db.collection("diaries").doc(r.diaryId).get().then((snap) => {
+      if (snap.exists) replyDiaryCache[r.diaryId] = Object.assign({ id: snap.id }, snap.data());
+      renderRepliesHistory();
+    }).catch((err) => console.error("讀取回覆對應日記失敗", err));
+  });
 }
 
 function loadRepliesFor(list) {
@@ -765,7 +803,7 @@ function loadRepliesFor(list) {
       repliesMap[d.id] = snap.docs.map((r) => Object.assign({ id: r.id }, r.data()))
         .sort((a, b) => tsMillis(a.createdAt) - tsMillis(b.createdAt));
       repliesLoaded[d.id] = true; repliesLoading[d.id] = false;
-      renderReceived(); renderMine();
+      renderReceived(); renderMine(); renderRepliesHistory();
     }).catch((err) => { repliesLoading[d.id] = false; console.error("讀取回覆失敗", err); });
   });
 }
@@ -839,7 +877,8 @@ async function attemptDelivery() {
 $$("#tabs .tab").forEach((tab) => tab.addEventListener("click", () => switchTab(tab.getAttribute("data-tab"))));
 function switchTab(name) {
   $$("#tabs .tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === name));
-  ["write", "received", "mine", "messages"].forEach((n) => $("#tab-" + n).classList.toggle("hidden", n !== name));
+  ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.toggle("hidden", n !== name));
+  if (name === "replies") renderRepliesHistory();
   if (name === "received" || name === "messages") renderDots();
 }
 function renderDots() {
@@ -950,7 +989,7 @@ $("#sendBtn").addEventListener("click", async () => {
       openModal(
         '<div class="celebrate"><div class="ring">' +
         '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#b97a14" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M9 15a6 6 0 0 1-6-6c0-2.8-3.8 2-5 2 0 3.8.8 5 2a6 6 0 0 1 2 3 6 6 0 0 1 3-2c1.2-1.2 3-2 5-2 1.2 1.2 2 3 2 5a6 6 0 0 1-6 6"/><path d="M12 15a3 3 0 1 0 0-6"/></svg>' +
-        "</div><h3>成就解鎖：「樹窿」</h3>" +
+        "</div><h3>成就解鎖：「熟悉的陌生人」</h3>" +
         "<p>你已經寫咗超過 20 篇日記。由而家起，你可以回覆你收到嘅日記（只限文字回覆）。去「收到的日記」試下啦。</p>" +
         '<div class="row" style="justify-content:center"><button class="btn" type="button" data-close>好，知道喇</button></div></div>'
       );
@@ -969,7 +1008,7 @@ function renderTop() {
   } else {
     $("#topAvatar").textContent = (me.name || "樹").slice(0, 1);
   }
-  $("#topName").innerHTML = esc(me.name || "") + (isTree(me) ? '<span class="badge-tree">樹窿</span>' : "");
+  $("#topName").innerHTML = esc(me.name || "") + (isTree(me) ? '<span class="badge-tree">熟悉的陌生人</span>' : "");
   $("#topEmail").textContent = me.email || "";
   $("#todayLabel").textContent = todayFull();
 }
@@ -980,17 +1019,17 @@ function renderProgress() {
   $("#progressBar").style.width = Math.min(100, Math.round((n / 21) * 100)) + "%";
   $("#progressCount").textContent = "已寫 " + n + " 篇";
   if (tree) {
-    $("#progressTitle").textContent = "你已經係「樹窿」";
-    $("#progressSub").textContent = "回覆功能已解鎖：你可以喺「收到的日記」入面，以文字回覆陌生人。";
+    $("#progressTitle").textContent = "你已經係「熟悉的陌生人」";
+    $("#progressSub").textContent = "回覆功能已解鎖：你可以喺「收到的日記」入面，以文字回覆陌生人，每篇日記只可以回覆一次。";
     $("#progressLeft").textContent = "成就已達成";
   } else if (me.treehole === false && n > 20) {
-    $("#progressTitle").textContent = "「樹窿」成就已被收回";
+    $("#progressTitle").textContent = "「熟悉的陌生人」成就已被收回";
     $("#progressSub").textContent = "管理員已收回你嘅成就同回覆功能。寫日記功能不受影響。";
     $("#progressLeft").textContent = "回覆功能已停用";
   } else {
-    $("#progressTitle").textContent = "「樹窿」成就進度";
+    $("#progressTitle").textContent = "「熟悉的陌生人」成就進度";
     $("#progressSub").textContent = "寫超過 20 篇日記（即第 21 篇）就會解鎖，可以回覆收到嘅日記。";
-    $("#progressLeft").textContent = "仲差 " + Math.max(0, 21 - n) + " 篇";
+    $("#progressLeft").textContent = "仲差 " + Math.max(0, 21 - n) + " 篇解鎖「熟悉的陌生人」";
   }
 }
 function renderComposeState() {
@@ -1002,22 +1041,67 @@ function renderComposeState() {
   if (sent) $("#sentDetail").textContent = "佢會去到一位陌生人手上，對方會喺 app 入面收到。";
 }
 function replyZoneHTML(d) {
+  // 「回覆過未」以 replies 集合載入嘅紀錄（repliesMap）為準，refresh 後重新讀取都會計到
   const reps = (repliesMap[d.id] || []).filter((r) => me && r.fromId === me.id);
+  const myRepsFromList = myRepliesArr.filter((r) => me && r.diaryId === d.id);
+  const allMyReps = reps.slice();
+  myRepsFromList.forEach((r) => { if (!allMyReps.some((x) => x.id === r.id)) allMyReps.push(r); });
+  const alreadyReplied = allMyReps.length > 0;
   let html = "";
-  reps.forEach((r) => {
+  allMyReps.forEach((r) => {
     html += '<div class="my-reply"><div class="who">你嘅回覆 · ' + labelFromTs(r.createdAt) + '</div><div class="txt">' + esc(r.text) + "</div></div>";
   });
-  if (isTree(me)) {
+  if (alreadyReplied) {
+    // 每篇日記只可以回覆一次：回覆過就唔再顯示輸入框，只顯示自己嗰則回覆（上面）
+  } else if (isTree(me)) {
     html += '<div class="reply-zone"><div class="reply-box">' +
-      '<textarea id="reply-' + d.id + '" maxlength="500" placeholder="以文字回覆呢位陌生人……"></textarea>' +
-      '<div class="row"><span class="hint">「樹窿」專屬功能 · 只限文字回覆</span>' +
+      '<textarea id="reply-' + d.id + '" placeholder="以文字回覆呢位陌生人……"></textarea>' +
+      '<div class="row"><span class="hint">「熟悉的陌生人」專屬功能 · 每篇日記只可以回覆一次，字數不限</span>' +
       '<button class="btn small" type="button" data-reply="' + d.id + '">傳送回覆</button></div></div></div>';
-  } else if (!reps.length) {
+  } else {
     html += '<div class="reply-zone"><div class="reply-lock">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex:none;margin-top:2px"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' +
-      "<span><b>只可以睇，唔可以回覆。</b> 寫超過 20 篇日記解鎖「樹窿」成就之後，先可以回覆收到嘅日記（你而家寫咗 " + diaryCountOf(me) + " 篇）。</span></div></div>";
+      "<span><b>只可以睇，唔可以回覆。</b> 寫超過 20 篇日記解鎖「熟悉的陌生人」成就之後，先可以回覆收到嘅日記（你而家寫咗 " + diaryCountOf(me) + " 篇）。</span></div></div>";
   }
   return html ? '<div class="reply-zone-wrap">' + html + "</div>" : html;
+}
+function excerptOf(text, len) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const n = len || 80;
+  return t.length > n ? t.slice(0, n) + "…" : t;
+}
+function renderRepliesHistory() {
+  if (!me) return;
+  const outBox = $("#myRepliesList");
+  const inBox = $("#incomingRepliesList");
+  if (!outBox || !inBox) return;
+  // 我回覆過的：replies 集合入面 fromId 係自己嘅紀錄
+  const outgoing = myRepliesArr.slice().sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  outBox.innerHTML = outgoing.length ? outgoing.map((r) => {
+    const d = findDiaryById(r.diaryId);
+    const dLabel = d ? labelFromDateStr(d.date) : "日期不詳";
+    const dExcerpt = d ? excerptOf(d.text) : "（搵唔返嗰篇日記）";
+    return '<article class="mine-item"><div class="head"><span>嗰篇日記：' + dLabel + '</span><span>回覆日期：' + labelFromTs(r.createdAt) + '</span></div>' +
+      '<div class="txt" style="color:var(--muted);font-size:.92rem">日記摘錄：' + esc(dExcerpt) + '</div>' +
+      '<div class="my-reply"><div class="who">你嘅回覆</div><div class="txt">' + esc(r.text) + "</div></div></article>";
+  }).join("") : '<div class="empty">你仲未回覆過任何日記。</div>';
+  // 回覆我的：自己日記（myDiariesArr）收到嘅 replies 紀錄
+  const myIds = {};
+  myDiariesArr.forEach((d) => { myIds[d.id] = d; });
+  const incoming = [];
+  Object.keys(repliesMap).forEach((did) => {
+    if (!myIds[did]) return;
+    (repliesMap[did] || []).forEach((r) => { if (!me || r.fromId !== me.id) incoming.push(r); });
+  });
+  incoming.sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  inBox.innerHTML = incoming.length ? incoming.map((r) => {
+    const d = myIds[r.diaryId];
+    const dLabel = d ? labelFromDateStr(d.date) : "日期不詳";
+    const dExcerpt = d ? excerptOf(d.text) : "（搵唔返嗰篇日記）";
+    return '<article class="mine-item"><div class="head"><span>你嗰篇日記：' + dLabel + '</span><span>回覆日期：' + labelFromTs(r.createdAt) + '</span></div>' +
+      '<div class="txt" style="color:var(--muted);font-size:.92rem">日記摘錄：' + esc(dExcerpt) + '</div>' +
+      '<div class="my-reply"><div class="who">對方嘅回覆</div><div class="txt">' + esc(r.text) + "</div></div></article>";
+  }).join("") : '<div class="empty">暫時未有人回覆你嘅日記。</div>';
 }
 function letterHTML(d) {
   return '<article class="letter"><div class="from"><span>來自一位<b>陌生人</b>嘅日記</span><span>' + labelFromDateStr(d.date) + "</span></div>" +
@@ -1069,7 +1153,7 @@ function renderMessages() {
 function renderAll() {
   if (!me) return;
   renderTop(); renderProgress(); renderComposeState();
-  renderReceived(); renderMine(); renderMessages(); renderDots();
+  renderReceived(); renderMine(); renderMessages(); renderRepliesHistory(); renderDots();
 }
 
 /* ---------------- delegated clicks: letters / replies ---------------- */
@@ -1083,8 +1167,11 @@ document.addEventListener("click", async (e) => {
   }
   const rep = e.target.closest("[data-reply]");
   if (rep) {
-    if (!isTree(me)) { toast("未解鎖「樹窿」，暫時唔可以回覆。"); return; }
+    if (!isTree(me)) { toast("未解鎖「熟悉的陌生人」，暫時唔可以回覆。"); return; }
     const id = rep.getAttribute("data-reply");
+    // 每篇只可以回覆一次：送出前再用 replies 紀錄核對一次，已經有自己嘅回覆就唔俾再送
+    const already = ((repliesMap[id] || []).some((r) => me && r.fromId === me.id)) || myRepliesArr.some((r) => r.diaryId === id);
+    if (already) { toast("呢篇日記你已經回覆過，每篇只可以回覆一次。"); renderReceived(); return; }
     const ta = $("#reply-" + id);
     const val = ta ? ta.value.trim() : "";
     if (!val) { toast("寫低你想回覆嘅文字先。"); return; }
@@ -1134,15 +1221,15 @@ function renderAdmin() {
   $("#statBlocked").textContent = adminUsers.filter((u) => u.blocked).length;
   $("#adminUsers").innerHTML = adminUsers.length ? adminUsers.map((u) =>
     '<div class="user-row"><div class="top"><div><button class="author-link" type="button" data-admin-profile="' + u.id + '" title="查看個人檔案">' + esc(u.name || "—") + "</button>" +
-    (isTreeUser(u) ? '<span class="badge-tree">樹窿</span>' : "") +
+    (isTreeUser(u) ? '<span class="badge-tree">熟悉的陌生人</span>' : "") +
     (u.role === "admin" ? '<span class="badge-tree">管理員</span>' : "") +
     '<div class="meta">' + esc(u.email || "") + " · 已寫 " + diaryCountOf(u) + " 篇</div></div>" +
     '<span class="status ' + (u.blocked ? "blocked" : "ok") + '">' + (u.blocked ? "已封鎖" : "正常") + "</span></div>" +
     '<div class="actions">' +
     '<button class="btn small" type="button" data-admin-msg="' + u.id + '">發送訊息</button>' +
     (isTreeUser(u)
-      ? '<button class="btn warn small" type="button" data-admin-tree-revoke="' + u.id + '">收回「樹窿」成就</button>'
-      : '<button class="btn ghost small" type="button" data-admin-tree-grant="' + u.id + '">授予「樹窿」成就</button>') +
+      ? '<button class="btn warn small" type="button" data-admin-tree-revoke="' + u.id + '">收回「熟悉的陌生人」成就</button>'
+      : '<button class="btn ghost small" type="button" data-admin-tree-grant="' + u.id + '">授予「熟悉的陌生人」成就</button>') +
     (u.blocked
       ? '<button class="btn ghost small" type="button" data-admin-unblock="' + u.id + '">解除封鎖</button>'
       : '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
@@ -1183,21 +1270,21 @@ function renderAdminProfile() {
     '<div class="profile-card"><div class="profile-head">' +
     '<div class="profile-avatar">' + avatar + "</div>" +
     '<div style="min-width:0;flex:1"><p class="pname">' + esc(u.name || "—") +
-    (isTreeUser(u) ? '<span class="badge-tree">樹窿</span>' : "") +
+    (isTreeUser(u) ? '<span class="badge-tree">熟悉的陌生人</span>' : "") +
     (u.role === "admin" ? '<span class="badge-tree">管理員</span>' : "") + "</p>" +
     '<div class="pemail">' + esc(u.email || "") + "</div></div>" +
     '<span class="status ' + (u.blocked ? "blocked" : "ok") + '">' + (u.blocked ? "已封鎖" : "正常") + "</span></div>" +
     '<div class="profile-facts">' +
     '<div class="profile-fact"><span>註冊日期</span><b>' + labelFromTs(u.createdAt) + "</b></div>" +
     '<div class="profile-fact"><span>已寫日記總數</span><b>' + diaryCountOf(u) + " 篇</b></div>" +
-    '<div class="profile-fact"><span>樹窿狀態</span><b>' + treeStatusLabel(u) + "</b></div>" +
+    '<div class="profile-fact"><span>熟悉的陌生人狀態</span><b>' + treeStatusLabel(u) + "</b></div>" +
     '<div class="profile-fact"><span>封鎖狀態</span><b>' + (u.blocked ? "已封鎖" : "未封鎖") + "</b></div>" +
     "</div>" +
     '<div class="actions">' +
     '<button class="btn small" type="button" data-admin-msg="' + u.id + '">向呢位用家發站內訊息</button>' +
     (isTreeUser(u)
-      ? '<button class="btn warn small" type="button" data-admin-tree-revoke="' + u.id + '">收回「樹窿」</button>'
-      : '<button class="btn ghost small" type="button" data-admin-tree-grant="' + u.id + '">授予「樹窿」</button>') +
+      ? '<button class="btn warn small" type="button" data-admin-tree-revoke="' + u.id + '">收回「熟悉的陌生人」</button>'
+      : '<button class="btn ghost small" type="button" data-admin-tree-grant="' + u.id + '">授予「熟悉的陌生人」</button>') +
     (u.blocked
       ? '<button class="btn ghost small" type="button" data-admin-unblock="' + u.id + '">解除封鎖</button>'
       : '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
@@ -1254,14 +1341,14 @@ document.addEventListener("click", async (e) => {
   const tg = e.target.closest("[data-admin-tree-grant]");
   if (tg) {
     const u = adminUserById(tg.getAttribute("data-admin-tree-grant")); if (!u) return;
-    try { await db.collection("users").doc(u.id).update({ treehole: true }); u.treehole = true; renderAdmin(); toast("已授予 " + (u.name || "") + "「樹窿」成就"); }
+    try { await db.collection("users").doc(u.id).update({ treehole: true }); u.treehole = true; renderAdmin(); toast("已授予 " + (u.name || "") + "「熟悉的陌生人」成就"); }
     catch (err) { showError("授予成就失敗", err); }
     return;
   }
   const tr = e.target.closest("[data-admin-tree-revoke]");
   if (tr) {
     const u = adminUserById(tr.getAttribute("data-admin-tree-revoke")); if (!u) return;
-    try { await db.collection("users").doc(u.id).update({ treehole: false }); u.treehole = false; renderAdmin(); toast("已收回 " + (u.name || "") + " 嘅「樹窿」成就同回覆功能"); }
+    try { await db.collection("users").doc(u.id).update({ treehole: false }); u.treehole = false; renderAdmin(); toast("已收回 " + (u.name || "") + " 嘅「熟悉的陌生人」成就同回覆功能"); }
     catch (err) { showError("收回成就失敗", err); }
     return;
   }
