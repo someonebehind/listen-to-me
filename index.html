@@ -240,7 +240,7 @@
       footer{margin-top:34px; text-align:center; color:var(--muted); font-size:.8rem}
       @media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
     </style>
-  <!-- listen-to-me build: 20261222-1225-popup-pool-merged -->
+  <!-- listen-to-me build: 20261222-1234-hosting-inline-image -->
 </head>
   <body>
     <!-- ================= LOGIN ================= -->
@@ -324,7 +324,7 @@
                     附加一張圖片
                   </label>
                   <input type="file" id="photoInput" accept="image/*" class="hidden" />
-                  <span class="char-count" id="attachName">可選，圖片上限 5MB</span>
+                  <span class="char-count" id="attachName">可選，圖片上限 8MB</span>
                 </div>
                 <div class="attach-preview hidden" id="attachPreview">
                   <img id="attachImg" alt="你附加的圖片預覽" />
@@ -414,7 +414,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
 "use strict";
 /* ==== Firebase ==== */
@@ -431,7 +430,6 @@ const auth = firebase.auth();
 // 登入狀態用 LOCAL 持久化：登入狀態會穩陣保存，唔會因為瀏覽器分開儲存而唔見
 const authPersistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const db = firebase.firestore();
-const storage = firebase.storage();
 const FV = firebase.firestore.FieldValue;
 
 const $ = (s, el) => (el || document).querySelector(s);
@@ -819,7 +817,7 @@ $("#photoInput").addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   if (!f.type || f.type.indexOf("image/") !== 0) { toast("只可以附加圖片檔案。"); e.target.value = ""; return; }
-  if (f.size > 5 * 1024 * 1024) { toast("圖片太大，上限約 5MB，請揀過另一張。"); e.target.value = ""; return; }
+  if (f.size > 8 * 1024 * 1024) { toast("圖片太大，上限約 8MB，請揀過另一張。"); e.target.value = ""; return; }
   selectedFile = f;
   if (previewURL) URL.revokeObjectURL(previewURL);
   previewURL = URL.createObjectURL(f);
@@ -830,8 +828,46 @@ $("#photoInput").addEventListener("change", (e) => {
 $("#attachRemove").addEventListener("click", () => {
   selectedFile = null; $("#photoInput").value = "";
   if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
-  $("#attachPreview").classList.add("hidden"); $("#attachName").textContent = "可選，圖片上限 5MB";
+  $("#attachPreview").classList.add("hidden"); $("#attachName").textContent = "可選，圖片上限 8MB";
 });
+/* 圖片內嵌儲存：唔用 Firebase Storage（免費 Spark 計劃開唔到），
+   寄出前喺瀏覽器將圖片壓縮做 JPEG data URL，直接存入日記文件嘅 imageUrl 欄位。
+   Firestore 文件上限 1MB，所以壓縮後 data URL 要控制喺約 700KB 以下，留位俾文字。 */
+const IMAGE_DATA_URL_LIMIT = 700 * 1024;
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = (err) => { URL.revokeObjectURL(url); reject(err || new Error("讀取圖片失敗")); };
+    img.src = url;
+  });
+}
+async function compressImageToDataURL(file) {
+  const img = await loadImageFromFile(file);
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  if (!srcW || !srcH) throw new Error("讀取唔到圖片尺寸，請揀過另一張。");
+  let maxDim = 800;
+  let quality = 0.7;
+  let dataUrl = null;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+    const w = Math.max(1, Math.round(srcW * scale));
+    const h = Math.max(1, Math.round(srcH * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); // JPEG 冇透明通道，填白底
+    ctx.drawImage(img, 0, 0, w, h);
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (dataUrl.length <= IMAGE_DATA_URL_LIMIT) return dataUrl;
+    // 太大：先逐步降低 quality，去到下限之後再縮細尺寸重壓
+    if (quality > 0.45) quality = Math.max(0.4, quality - 0.15);
+    else { maxDim = Math.round(maxDim * 0.75); quality = 0.7; }
+  }
+  throw new Error("圖片壓縮之後仍然太大，請揀過另一張。");
+}
 $("#sendBtn").addEventListener("click", async () => {
   if (!me || me.blocked) return;
   const text = $("#diaryText").value.trim();
@@ -842,10 +878,8 @@ $("#sendBtn").addEventListener("click", async () => {
   try {
     let imageUrl = null;
     if (selectedFile) {
-      const path = "diaries/" + authUser.uid + "/" + Date.now() + ".jpg";
-      const ref = storage.ref().child(path);
-      await ref.put(selectedFile);
-      imageUrl = await ref.getDownloadURL();
+      // 壓縮做 data URL 直接存入日記文件，唔經 Firebase Storage
+      imageUrl = await compressImageToDataURL(selectedFile);
     }
     const diaryRef = await db.collection("diaries").add({
       authorId: authUser.uid,
@@ -866,7 +900,7 @@ $("#sendBtn").addEventListener("click", async () => {
     $("#diaryText").value = ""; $("#charCount").textContent = "0";
     selectedFile = null; $("#photoInput").value = "";
     if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
-    $("#attachPreview").classList.add("hidden"); $("#attachName").textContent = "可選，圖片上限 5MB";
+    $("#attachPreview").classList.add("hidden"); $("#attachName").textContent = "可選，圖片上限 8MB";
     const newCount = prevCount + 1;
     if (newCount > 20 && prevCount <= 20 && me.treehole !== false) {
       openModal(
@@ -1217,9 +1251,7 @@ document.addEventListener("click", async (e) => {
     adc.disabled = true;
     try {
       await db.collection("diaries").doc(id).delete();
-      if (d && d.imageUrl) {
-        try { await storage.refFromURL(d.imageUrl).delete(); } catch (e2) { console.warn("刪除圖片失敗", e2); }
-      }
+      // 圖片係內嵌喺日記文件入面嘅 data URL，刪文件本身已經連圖一齊刪走，唔使再掂 Storage
       adminDiaries = adminDiaries.filter((x) => x.id !== id);
       closeModal(); renderAdmin(); toast("日記已永久刪除");
     } catch (err) { showError("刪除日記失敗", err); adc.disabled = false; }
