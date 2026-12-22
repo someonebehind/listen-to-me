@@ -240,7 +240,7 @@
       footer{margin-top:34px; text-align:center; color:var(--muted); font-size:.8rem}
       @media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
     </style>
-  <!-- listen-to-me build: 20261222-1220-popup-pool-final -->
+  <!-- listen-to-me build: 20261222-1225-popup-pool-merged -->
 </head>
   <body>
     <!-- ================= LOGIN ================= -->
@@ -474,6 +474,7 @@ let repliesLoading = {};
 let openedSet = new Set();     // in-session opened letters
 let noLetterToday = false;
 let deliveryBusy = false;
+let poolBackfilled = false;
 let selectedMood = "平靜";
 let selectedFile = null;
 let previewURL = null;
@@ -638,6 +639,20 @@ auth.onAuthStateChanged(async (user) => {
         lastReceivedDate: null,
         createdAt: FV.serverTimestamp()
       });
+    } else {
+      // 檔案已存在但缺欄位（例如管理員帳戶當初用人手建立、只得 role）：
+      // 只補齊缺失欄位嘅預設值，已有欄位（尤其 role）一律唔覆寫
+      const data = snap.data() || {};
+      const patch = {};
+      if (data.name === undefined) patch.name = user.displayName || "無名氏";
+      if (data.email === undefined) patch.email = user.email || "";
+      if (data.photoURL === undefined) patch.photoURL = user.photoURL || null;
+      if (data.blocked === undefined) patch.blocked = false;
+      if (data.treehole === undefined) patch.treehole = null;
+      if (data.diaryCount === undefined) patch.diaryCount = 0;
+      if (data.lastReceivedDate === undefined) patch.lastReceivedDate = null;
+      if (data.createdAt === undefined) patch.createdAt = FV.serverTimestamp();
+      if (Object.keys(patch).length) await ref.update(patch);
     }
   } catch (err) { showLoginInitError("建立／讀取用家檔案失敗", err); }
   if (userUnsub) userUnsub();
@@ -659,7 +674,7 @@ auth.onAuthStateChanged(async (user) => {
     $("#adminBtn").classList.toggle("hidden", me.role !== "admin");
     renderAll();
     if (!dataStarted) startData();
-    attemptDelivery();
+    prepareDelivery();
   }, (err) => showLoginInitError("讀取用家檔案失敗", err));
 });
 
@@ -668,7 +683,7 @@ function teardownData() {
   dataUnsubs = []; dataStarted = false;
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
-  openedSet = new Set(); noLetterToday = false; adminLoaded = false;
+  openedSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
 }
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
 $("#logoutBtn").addEventListener("click", logout);
@@ -714,32 +729,62 @@ function loadRepliesFor(list) {
 }
 
 /* ---------------- daily delivery ---------------- */
+// 登入後、派送之前：將自己寫過而未派送（recipientId 仲係 null）嘅日記補返入派送池，
+// 照顧舊版寫落冇 pool 記錄嘅日記。失敗唔阻登入，靜靜記低就算。
+async function backfillPool() {
+  if (!authUser) return;
+  const uid = authUser.uid;
+  try {
+    const snap = await db.collection("diaries").where("authorId", "==", uid).where("recipientId", "==", null).get();
+    for (const d of snap.docs) {
+      const data = d.data();
+      await db.collection("pool").doc(d.id).set({
+        authorId: uid,
+        date: data.date || "",
+        createdAt: FV.serverTimestamp()
+      }, { merge: true });
+    }
+  } catch (err) { console.error("補返派送池記錄失敗（唔阻登入）", err); }
+}
+async function prepareDelivery() {
+  if (!poolBackfilled) {
+    poolBackfilled = true;
+    await backfillPool();
+  }
+  attemptDelivery();
+}
 async function attemptDelivery() {
   if (!me || me.blocked || deliveryBusy) return;
   if (me.lastReceivedDate === todayStr()) return;
   deliveryBusy = true;
   const uid = authUser.uid;
+  const today = todayStr();
   try {
-    const snap = await db.collection("diaries").where("recipientId", "==", null).limit(30).get();
+    // 用派送池抽籤：pool 記錄只得作者同日期，冇日記內容
+    const snap = await db.collection("pool").limit(100).get();
     let candidates = snap.docs.filter((d) => d.data().authorId !== uid);
     // 隨機洗牌
     for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = candidates[i]; candidates[i] = candidates[j]; candidates[j] = t; }
     let delivered = false;
-    for (const doc of candidates) {
+    for (const poolDoc of candidates) {
+      const diaryRef = db.collection("diaries").doc(poolDoc.id);
+      const userRef = db.collection("users").doc(uid);
       try {
+        // claim：唔喺 transaction 入面讀篇日記（保安規則唔俾讀未派送嘅日記），
+        // 直接將日記標記派俾自己、更新自己嘅 lastReceivedDate、刪走 pool 記錄
         await db.runTransaction(async (tx) => {
-          const s = await tx.get(doc.ref);
-          if (!s.exists || s.data().recipientId !== null) throw new Error("taken");
-          tx.update(doc.ref, { recipientId: uid, deliveredDate: todayStr() });
+          tx.update(diaryRef, { recipientId: uid, deliveredDate: today });
+          tx.update(userRef, { lastReceivedDate: today });
+          tx.delete(poolDoc.ref);
         });
         delivered = true; break;
       } catch (e) {
-        if (e && e.message === "taken") continue;   // 俾人搶先派咗，試下一篇
-        throw e;
+        // claim 失敗（例如俾人搶先）：刪走嗰條 pool 記錄再試下一篇
+        try { await poolDoc.ref.delete(); } catch (e2) { console.error("刪除失效派送池記錄失敗", e2); }
+        continue;
       }
     }
     if (delivered) {
-      await db.collection("users").doc(uid).update({ lastReceivedDate: todayStr() });
       toast("你今日收到一封陌生人嘅日記，去「收到的日記」拆開睇啦");
     } else {
       noLetterToday = true; renderReceived(); renderDots();
@@ -802,13 +847,19 @@ $("#sendBtn").addEventListener("click", async () => {
       await ref.put(selectedFile);
       imageUrl = await ref.getDownloadURL();
     }
-    await db.collection("diaries").add({
+    const diaryRef = await db.collection("diaries").add({
       authorId: authUser.uid,
       date: todayStr(),
       text: text,
       mood: selectedMood,
       imageUrl: imageUrl,
       recipientId: null,
+      createdAt: FV.serverTimestamp()
+    });
+    // 加入派送池：用同一個日記文件 id，只記作者同日期，冇日記內容
+    await db.collection("pool").doc(diaryRef.id).set({
+      authorId: authUser.uid,
+      date: todayStr(),
       createdAt: FV.serverTimestamp()
     });
     await db.collection("users").doc(authUser.uid).update({ diaryCount: FV.increment(1) });
