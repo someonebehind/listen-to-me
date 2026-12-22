@@ -254,7 +254,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0047-familiar-stranger -->
+<!-- listen-to-me build: 20261223-0122-admin-unlimited -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -524,6 +524,7 @@ function isTreeUser(u) {
 }
 const isTree = (u) => isTreeUser(u);
 function sentTodayCheck() { return myDiariesArr.some((d) => d.date === todayStr()); }
+function isAdminMe() { return !!(me && me.role === "admin"); }
 
 /* ---------------- 已讀狀態（localStorage 持久保存） ---------------- */
 // 已打開過嘅日記 id 按用家分開存（key 包含 uid），refresh／重開 app 都記得；
@@ -955,7 +956,7 @@ $("#sendBtn").addEventListener("click", async () => {
   if (!me || me.blocked) return;
   const text = $("#diaryText").value.trim();
   if (!text) { toast("寫低啲嘢先寄啦，幾個字都得。"); $("#diaryText").focus(); return; }
-  if (sentTodayCheck()) { toast("你今日已經寫咗一篇喇，聽日再嚟。"); return; }
+  if (!isAdminMe() && sentTodayCheck()) { toast("你今日已經寫咗一篇喇，聽日再嚟。"); return; }
   const btn = $("#sendBtn"); btn.disabled = true;
   const prevCount = diaryCountOf(me);
   try {
@@ -979,12 +980,14 @@ $("#sendBtn").addEventListener("click", async () => {
       date: todayStr(),
       createdAt: FV.serverTimestamp()
     });
-    await db.collection("users").doc(authUser.uid).update({ diaryCount: FV.increment(1) });
+    if (!isAdminMe()) {
+      await db.collection("users").doc(authUser.uid).update({ diaryCount: FV.increment(1) });
+    }
     $("#diaryText").value = ""; $("#charCount").textContent = "0";
     selectedFile = null; $("#photoInput").value = "";
     if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
     $("#attachPreview").classList.add("hidden"); $("#attachName").textContent = "可選，圖片上限 8MB";
-    const newCount = prevCount + 1;
+    const newCount = isAdminMe() ? prevCount : prevCount + 1;
     if (newCount > 20 && prevCount <= 20 && me.treehole !== false) {
       openModal(
         '<div class="celebrate"><div class="ring">' +
@@ -1033,7 +1036,7 @@ function renderProgress() {
   }
 }
 function renderComposeState() {
-  const sent = sentTodayCheck();
+  const sent = !isAdminMe() && sentTodayCheck();
   $("#composeForm").classList.toggle("hidden", sent);
   $("#sentState").classList.toggle("hidden", !sent);
   $("#todayPill").textContent = sent ? "今日已寄出" : "今日仲未寫";
