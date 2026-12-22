@@ -171,6 +171,10 @@
       .my-reply{margin-top:12px; background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
       .my-reply .who{font-size:.78rem; color:var(--muted); margin-bottom:4px}
       .my-reply .txt{font-family:"Noto Serif TC",serif; white-space:pre-wrap}
+      .report-row{margin-top:14px; text-align:right}
+      .report-btn{background:none; border:none; color:var(--muted); font-size:.78rem; padding:4px 6px; min-height:0; text-decoration:underline; text-underline-offset:3px}
+      .report-btn:hover{color:var(--danger)}
+      .report-done{color:var(--muted); font-size:.78rem}
 
       /* ---------- mine / messages ---------- */
       .mine-item{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
@@ -205,6 +209,12 @@
       .actions .btn{min-height:40px}
       .admin-diary .txt{font-family:"Noto Serif TC",serif; white-space:pre-wrap; line-height:1.85; margin-top:6px; word-break:break-word}
       .admin-diary img{width:100%; max-height:240px; object-fit:cover; border-radius:12px; margin-top:10px}
+      .report-item{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
+      .report-item + .report-item{margin-top:12px}
+      .report-item .txt{font-family:"Noto Serif TC",serif; white-space:pre-wrap; line-height:1.85; margin-top:6px; word-break:break-word}
+      .report-item img{width:100%; max-height:240px; object-fit:cover; border-radius:12px; margin-top:10px}
+      .report-meta{color:var(--muted); font-size:.85rem; margin-top:8px}
+      .report-meta b{color:var(--ink)}
       .author-link{background:none; border:none; color:var(--brand); font-weight:800; text-decoration:underline; text-underline-offset:3px; padding:0; min-height:0; font-size:inherit; text-align:left}
       .author-link:hover{color:var(--brand-deep)}
       .profile-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-top:16px}
@@ -260,7 +270,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0159-new-badge -->
+<!-- listen-to-me build: 20261223-0219-report -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -463,6 +473,11 @@
             </div>
             <div id="adminDiaries"></div>
           </div>
+
+          <div class="admin-head">
+            <h2 class="section-title">檢舉</h2>
+          </div>
+          <div id="adminReports"></div>
           </div><!-- /adminMain -->
 
         </div>
@@ -548,6 +563,9 @@ let adminUsers = [];
 let adminDiaries = [];
 let adminLoaded = false;
 let adminProfileUid = null;
+let myReportsArr = [];         // 自己提交過嘅檢舉（reports 集合，reporterId == 自己 uid）
+let reportedDiaryIds = new Set(); // 已經檢舉過嘅日記 id，由 reports 紀錄判斷，refresh 後重新讀取
+let adminReports = [];         // 後台檢舉列表（reports 集合全部紀錄）
 let adminMsgHistory = [];      // 管理員曾發俾檔案頁用家嘅訊息（messages 集合，to == uid）
 let adminMsgHistoryUid = null;
 let adminMsgHistoryLoaded = false;
@@ -823,6 +841,7 @@ function teardownData() {
   dataUnsubs = []; dataStarted = false;
   stopAdminMsgListener(); adminMsgHistory = []; adminMsgHistoryUid = null; adminMsgHistoryLoaded = false;
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
+  myReportsArr = []; reportedDiaryIds = new Set(); adminReports = [];
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
   openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
@@ -869,6 +888,11 @@ function startData() {
     ensureReplyDiaries(myRepliesArr);
     renderReceived(); renderRepliesHistory();
   }, (err) => showError("讀取回覆紀錄失敗", err)));
+  dataUnsubs.push(db.collection("reports").where("reporterId", "==", uid).onSnapshot((snap) => {
+    myReportsArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+    reportedDiaryIds = new Set(myReportsArr.map((r) => r.diaryId).filter(Boolean));
+    renderReceived();
+  }, (err) => showError("讀取檢舉紀錄失敗", err)));
 }
 
 function findDiaryById(id) {
@@ -1206,11 +1230,17 @@ function renderRepliesHistory() {
       '<div class="my-reply"><div class="who">對方嘅回覆</div><div class="txt">' + esc(r.text) + "</div></div></article>";
   }).join("") : '<div class="empty">暫時未有人回覆你嘅日記。</div>';
 }
+function reportZoneHTML(d) {
+  if (reportedDiaryIds.has(d.id)) {
+    return '<div class="report-row"><span class="report-done">已檢舉</span></div>';
+  }
+  return '<div class="report-row"><button class="report-btn" type="button" data-report="' + d.id + '">檢舉</button></div>';
+}
 function letterHTML(d) {
   return '<article class="letter"><div class="from"><span>來自一位<b>陌生人</b>嘅日記</span><span>' + labelFromDateStr(d.date) + "</span></div>" +
     '<div class="body">' + esc(d.text) + "</div>" +
     (d.imageUrl ? '<img class="attach" src="' + esc(d.imageUrl) + '" alt="陌生人日記附圖" />' : "") +
-    replyZoneHTML(d) + "</article>";
+    replyZoneHTML(d) + reportZoneHTML(d) + "</article>";
 }
 function renderReceived() {
   if (!me) return;
@@ -1266,6 +1296,37 @@ document.addEventListener("click", async (e) => {
     openedSet.add(open.getAttribute("data-open-letter"));
     saveOpenedSet();
     renderReceived(); renderDots(); toast("拆開咗今日嘅日記");
+    return;
+  }
+  const rpt = e.target.closest("[data-report]");
+  if (rpt) {
+    const id = rpt.getAttribute("data-report");
+    if (reportedDiaryIds.has(id)) return;
+    openModal("<h3>檢舉呢篇日記</h3><p>如果你覺得呢篇日記有問題，可以檢舉俾管理員處理。</p>" +
+      '<textarea id="reportReason" maxlength="500" placeholder="原因（可選填，最多 500 字）"></textarea>' +
+      '<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+      '<button class="btn" type="button" data-report-send="' + id + '">送出檢舉</button></div>');
+    return;
+  }
+  const rps = e.target.closest("[data-report-send]");
+  if (rps) {
+    const id = rps.getAttribute("data-report-send");
+    if (reportedDiaryIds.has(id)) { closeModal(); renderReceived(); return; }
+    const ta = $("#reportReason");
+    const reason = ta ? ta.value.trim().slice(0, 500) : "";
+    rps.disabled = true;
+    try {
+      await db.collection("reports").add({
+        diaryId: id,
+        reporterId: authUser.uid,
+        reason: reason,
+        createdAt: FV.serverTimestamp()
+      });
+      reportedDiaryIds.add(id);
+      closeModal();
+      renderReceived();
+      toast("已收到你嘅檢舉，管理員會處理。");
+    } catch (err) { showError("送出檢舉失敗", err); rps.disabled = false; }
     return;
   }
   const rep = e.target.closest("[data-reply]");
@@ -1328,9 +1389,11 @@ $("#adminDiariesSort").addEventListener("change", (e) => {
 
 async function loadAdmin() {
   try {
-    const [uSnap, dSnap] = await Promise.all([db.collection("users").get(), db.collection("diaries").get()]);
+    const [uSnap, dSnap, rSnap] = await Promise.all([db.collection("users").get(), db.collection("diaries").get(), db.collection("reports").get()]);
     adminUsers = uSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
     adminDiaries = dSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    adminReports = rSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
     adminLoaded = true;
     renderAdmin();
@@ -1366,7 +1429,31 @@ function renderAdmin() {
     "</div></div>"
   ).join("") : '<div class="empty">暫時冇用家。</div>';
   renderAdminDiaries();
+  renderAdminReports();
   if (adminProfileUid) renderAdminProfile();
+}
+function renderAdminReports() {
+  const box = $("#adminReports");
+  if (!box) return;
+  const list = adminReports.slice().sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  box.innerHTML = list.length ? list.map((r) => {
+    const d = adminDiaries.find((x) => x.id === r.diaryId) || null;
+    const a = d ? adminUserById(d.authorId) : null;
+    const reporter = adminUserById(r.reporterId);
+    const reporterLabel = reporter ? esc(reporter.name || "—") + ' <span style="color:var(--muted)">' + esc(reporter.email || "") + "</span>" : esc(r.reporterId || "—");
+    return '<div class="report-item"><div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div>' +
+      '<div style="font-weight:800">被檢舉嘅日記</div>' +
+      '<div style="color:var(--muted);font-size:.82rem">檢舉日期時間：' + labelFromTs(r.createdAt) + "</div></div></div>" +
+      (d ? '<div class="txt">' + esc(d.text) + "</div>" + (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "")
+         : '<div class="txt" style="color:var(--muted)">（呢篇日記已經唔存在，可能已被刪除）</div>') +
+      '<div class="report-meta">作者：' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" + ' <span>' + esc(a.email || "") + "</span>" : esc(d ? d.authorId : "—")) + "</div>" +
+      '<div class="report-meta">檢舉人：' + reporterLabel + "</div>" +
+      '<div class="report-meta">檢舉原因：<b>' + (r.reason ? esc(r.reason) : "冇填寫") + "</b></div>" +
+      '<div class="actions">' +
+      (d ? '<button class="btn danger small" type="button" data-admin-report-del-diary="' + d.id + '" data-admin-report-id="' + r.id + '">刪除呢篇日記</button>' : "") +
+      '<button class="btn ghost small" type="button" data-admin-report-del="' + r.id + '">刪除檢舉紀錄</button>' +
+      "</div></div>";
+  }).join("") : '<div class="empty">暫時冇檢舉紀錄。</div>';
 }
 function renderAdminDiaries() {
   let list = adminDiaries.slice();
@@ -1530,6 +1617,42 @@ document.addEventListener("click", async (e) => {
     const u = adminUserById(au.getAttribute("data-admin-unblock")); if (!u) return;
     try { await db.collection("users").doc(u.id).update({ blocked: false }); u.blocked = false; renderAdmin(); toast("已解除封鎖 " + (u.name || "")); }
     catch (err) { showError("解除封鎖失敗", err); }
+    return;
+  }
+  const ard = e.target.closest("[data-admin-report-del]");
+  if (ard) {
+    const rid = ard.getAttribute("data-admin-report-del");
+    ard.disabled = true;
+    try {
+      await db.collection("reports").doc(rid).delete();
+      adminReports = adminReports.filter((x) => x.id !== rid);
+      renderAdminReports();
+      toast("檢舉紀錄已刪除");
+    } catch (err) { showError("刪除檢舉紀錄失敗", err); ard.disabled = false; }
+    return;
+  }
+  const ardd = e.target.closest("[data-admin-report-del-diary]");
+  if (ardd) {
+    const diaryId = ardd.getAttribute("data-admin-report-del-diary");
+    const reportId = ardd.getAttribute("data-admin-report-id");
+    const d = adminDiaries.find((x) => x.id === diaryId);
+    if (!d) return;
+    const a = adminUserById(d.authorId);
+    openModal("<h3>刪除呢篇被檢舉嘅日記？</h3><p>作者：" + esc(a ? (a.name || "—") : "—") + " · " + labelFromDateStr(d.date) + "<br>刪除之後冇得復原，派送池入面嘅記錄亦會一併清除。</p>" +
+      '<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+      '<button class="btn danger" type="button" data-admin-report-del-diary-confirm="' + d.id + '" data-admin-report-id="' + esc(reportId || "") + '">刪除呢篇日記</button></div>');
+    return;
+  }
+  const ardc = e.target.closest("[data-admin-report-del-diary-confirm]");
+  if (ardc) {
+    const diaryId = ardc.getAttribute("data-admin-report-del-diary-confirm");
+    ardc.disabled = true;
+    try {
+      await db.collection("diaries").doc(diaryId).delete();
+      try { await db.collection("pool").doc(diaryId).delete(); } catch (e2) { console.error("刪除派送池記錄失敗", e2); }
+      adminDiaries = adminDiaries.filter((x) => x.id !== diaryId);
+      closeModal(); renderAdmin(); toast("日記已刪除");
+    } catch (err) { showError("刪除日記失敗", err); ardc.disabled = false; }
     return;
   }
   const ad = e.target.closest("[data-admin-del]");
