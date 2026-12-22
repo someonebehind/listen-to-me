@@ -68,6 +68,7 @@
       .login-recovery{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
       .login-recovery .btn{flex:1 1 140px}
       .login-status{margin-top:14px; font-size:.78rem; color:var(--muted); text-align:center; word-break:break-word}
+      .login-hint{margin:12px 0 0; font-size:.8rem; color:var(--muted); text-align:center; line-height:1.5}
 
       /* ---------- app chrome ---------- */
       .topbar{
@@ -239,7 +240,7 @@
       footer{margin-top:34px; text-align:center; color:var(--muted); font-size:.8rem}
       @media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
     </style>
-  <!-- listen-to-me build: 20261222-0814-login-persistence-fix -->
+  <!-- listen-to-me build: 20261222-1216-popup-only-login -->
 </head>
   <body>
     <!-- ================= LOGIN ================= -->
@@ -255,6 +256,7 @@
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
             以 Google 帳戶登入
           </button>
+          <p class="login-hint">如用 WhatsApp 等 app 入面開連結登入唔到，請用 Safari／Chrome 開啟本頁。</p>
           <div class="login-error hidden" id="loginError" role="alert"></div>
           <div class="login-recovery hidden" id="loginRecovery">
             <button class="btn ghost" id="loginSignOutBtn" type="button">登出</button>
@@ -426,7 +428,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
-// 登入狀態用 LOCAL 持久化：redirect 登入返嚟之後，登入狀態唔會因為瀏覽器分開儲存而唔見
+// 登入狀態用 LOCAL 持久化：登入狀態會穩陣保存，唔會因為瀏覽器分開儲存而唔見
 const authPersistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const db = firebase.firestore();
 const storage = firebase.storage();
@@ -510,6 +512,16 @@ document.addEventListener("click", (e) => { const c = e.target.closest("[data-cl
 /* ---------------- auth ---------------- */
 function loginErrorText(err) {
   const code = err && err.code ? err.code : "";
+  const rawMsg = err && err.message ? String(err.message) : "";
+  const lowerMsg = rawMsg.toLowerCase();
+  const inAppBrowserMsg = "你而家用緊 app 內置瀏覽器（例如 WhatsApp 入面開連結），呢種瀏覽器登入唔到。請撳右上角選單，用 Safari／Chrome 開啟呢條連結再登入。";
+  // app 內置瀏覽器／儲存被分區：missing initial state 嗰類錯誤，
+  // 或者環境唔支援彈窗登入，都要引導用家轉去 Safari／Chrome
+  if (code === "auth/operation-not-supported-in-this-environment" || lowerMsg.indexOf("storage") !== -1 || lowerMsg.indexOf("initial state") !== -1) {
+    let m = inAppBrowserMsg;
+    if (code) m += "\n（錯誤代碼：" + code + "）";
+    return m;
+  }
   const known = {
     "auth/unauthorized-domain": "呢個網站網域未加入 Firebase 授權清單，登入俾系統擋住咗。請聯絡管理員處理。",
     "auth/network-request-failed": "網絡連線出咗問題，登入唔成功。請檢查網絡之後再試一次。",
@@ -518,8 +530,9 @@ function loginErrorText(err) {
     "auth/invalid-api-key": "登入設定有誤，請聯絡管理員處理。",
     "auth/web-storage-unsupported": "你嘅瀏覽器封鎖咗登入需要嘅儲存空間（可能係無痕模式或者設定太嚴）。請用一般瀏覽模式再試。",
     "auth/cookies-not-enabled": "你嘅瀏覽器未開 Cookie，登入唔到。請開啟 Cookie 之後再試。",
-    "auth/cancelled-popup-request": "登入程序被中斷，請再試一次。",
-    "auth/popup-blocked": "瀏覽器擋住咗登入視窗，請再試一次。",
+    "auth/cancelled-popup-request": "登入視窗俾你閂咗，未完成登入。撳上面個掣可以再試一次。",
+    "auth/popup-closed-by-user": "登入視窗俾你閂咗，未完成登入。撳上面個掣可以再試一次。",
+    "auth/popup-blocked": "瀏覽器擋住咗登入視窗，登入唔到。請試下用 Safari／Chrome 開啟條連結再登入。",
     "auth/internal-error": "登入服務暫時出錯，請遲啲再試。"
   };
   let msg = known[code] || "登入唔成功，請再試一次。如果試多幾次都係咁，請將下面嘅錯誤資料話俾管理員知。";
@@ -577,14 +590,9 @@ $("#loginSignOutBtn").addEventListener("click", () => {
   }).catch((err) => showLoginError(err));
 });
 
-// 混合登入策略：先試 popup（桌面同大部分手機瀏覽器即刻成功入 app）；
-// popup 俾瀏覽器擋住／唔支援嗰陣，先自動改用成頁 redirect
-const POPUP_FALLBACK_CODES = {
-  "auth/popup-blocked": true,
-  "auth/popup-closed-by-user": true,
-  "auth/cancelled-popup-request": true,
-  "auth/operation-not-supported-in-this-environment": true
-};
+// 純彈窗登入：只用 signInWithPopup，唔用成頁跳轉。
+// app 內置瀏覽器（例如 WhatsApp）儲存被分區，成頁跳轉登入會死喺空白錯誤頁，
+// 所以 popup 失敗一律留喺登入頁顯示廣東話提示，唔自動轉去其他登入方式。
 $("#googleBtn").addEventListener("click", async () => {
   hideLoginError();
   setLoginStatus("狀態：正在開啟 Google 登入…");
@@ -597,45 +605,12 @@ $("#googleBtn").addEventListener("click", async () => {
     setLoginStatus("狀態：Google 已確認登入，載入緊你嘅資料…");
     // 登入成功：onAuthStateChanged 會接住載入用家資料再入 app
   } catch (err) {
-    const code = err && err.code ? err.code : "";
-    if (POPUP_FALLBACK_CODES[code]) {
-      setLoginStatus("狀態：彈出登入視窗用唔到，改用成頁跳轉去 Google 登入…");
-      try { window.sessionStorage.setItem("ltm_redirect_pending", "1"); } catch (e) {}
-      try {
-        await auth.signInWithRedirect(provider);
-        // 成功嘅話成頁會跳去 Google，唔會行到落嚟
-      } catch (rErr) {
-        try { window.sessionStorage.removeItem("ltm_redirect_pending"); } catch (e) {}
-        btn.disabled = false;
-        showLoginError(rErr);
-      }
-    } else {
-      btn.disabled = false;
-      showLoginError(err);
-    }
+    btn.disabled = false;
+    showLoginError(err);
+    setLoginStatus("狀態：登入未完成，請睇上面嘅提示再試");
   }
 });
-// 頁面載入時先處理由 Google redirect 返回嘅結果；有錯即刻喺登入頁顯示，唔好靜靜失敗
-let redirectPending = false;
-try { redirectPending = window.sessionStorage.getItem("ltm_redirect_pending") === "1"; } catch (e) {}
-if (redirectPending) setLoginStatus("狀態：已由 Google 返回，處理登入中…");
-else setLoginStatus("狀態：未登入");
-auth.getRedirectResult().then((result) => {
-  if (result && result.user) {
-    try { window.sessionStorage.removeItem("ltm_redirect_pending"); } catch (e) {}
-    redirectPending = false;
-    hideLoginError();
-    setLoginStatus("狀態：Google 已確認登入，載入緊你嘅資料…");
-  } else if (redirectPending) {
-    try { window.sessionStorage.removeItem("ltm_redirect_pending"); } catch (e) {}
-    redirectPending = false;
-    setLoginStatus("狀態：已由 Google 返回，但未有登入結果，請再試一次");
-  }
-}).catch((err) => {
-  try { window.sessionStorage.removeItem("ltm_redirect_pending"); } catch (e) {}
-  redirectPending = false;
-  if (err) { setLoginStatus("狀態：Google 返回後處理登入失敗"); showLoginError(err); }
-});
+setLoginStatus("狀態：未登入");
 
 auth.onAuthStateChanged(async (user) => {
   if (!user) {
@@ -644,8 +619,7 @@ auth.onAuthStateChanged(async (user) => {
     if (userUnsub) { userUnsub(); userUnsub = null; }
     $("#appView").classList.add("hidden");
     $("#loginView").classList.remove("hidden");
-    if (redirectPending) setLoginStatus("狀態：已由 Google 返回，處理登入中…");
-    else setLoginStatus("狀態：未登入");
+    setLoginStatus("狀態：未登入");
     return;
   }
   authUser = user;
