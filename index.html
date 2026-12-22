@@ -93,6 +93,7 @@
       .tab{flex:1 1 auto; border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:999px; padding:10px 12px; font-weight:700; font-size:.92rem; min-height:44px; position:relative; white-space:nowrap}
       .tab.active{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
       .tab .dot{position:absolute; top:8px; right:12px; width:9px; height:9px; border-radius:50%; background:var(--amber); border:2px solid var(--surface)}
+      .new-badge{display:inline-flex; align-items:center; background:#d9480f; color:#fff; font-size:.62rem; font-weight:800; letter-spacing:.07em; line-height:1; padding:3px 7px; border-radius:999px; vertical-align:2px; margin-left:6px; white-space:nowrap}
 
       /* ---------- cards & compose ---------- */
       .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow)}
@@ -259,7 +260,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0152-admin-msg-history -->
+<!-- listen-to-me build: 20261223-0159-new-badge -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -320,7 +321,7 @@
             <button class="tab" data-tab="received" type="button">收到的日記<span class="dot hidden" id="recvDot"></span></button>
             <button class="tab" data-tab="mine" type="button">我的日記</button>
             <button class="tab" data-tab="replies" type="button">回覆紀錄</button>
-            <button class="tab" data-tab="messages" type="button">站內訊息<span class="dot hidden" id="msgDot"></span></button>
+            <button class="tab" data-tab="messages" type="button">站內訊息<span class="new-badge hidden" id="msgDot">NEW</span></button>
           </nav>
 
           <!-- WRITE -->
@@ -534,6 +535,8 @@ let repliesLoading = {};
 let myRepliesArr = [];         // replies where fromId == me (from replies collection)
 let replyDiaryCache = {};      // diaryId -> diary data (for reply history excerpts)
 let openedSet = new Set();     // 已打開過嘅日記 id（內容由 localStorage 持久保存，見 loadOpenedSet／saveOpenedSet）
+let msgSeenSet = new Set();    // 已睇過嘅站內訊息 id（同日記已讀一樣，用 localStorage 按用家保存）
+let msgFreshSet = new Set();   // 今次入嚟仲未離開訊息分頁前，列表入面要顯示 NEW 徽章嘅訊息 id（只記喺記憶體）
 let noLetterToday = false;
 let deliveryBusy = false;
 let poolBackfilled = false;
@@ -607,6 +610,26 @@ function saveOpenedSet() {
   try {
     window.localStorage.setItem(openedStorageKey(authUser.uid), JSON.stringify(Array.from(openedSet)));
   } catch (e) { console.error("保存已讀記錄失敗", e); }
+}
+
+/* ---------------- 站內訊息已讀狀態（同日記已讀一樣，用 localStorage 按用家保存） ---------------- */
+function msgSeenStorageKey(uid) { return "ltm_seen_msgs_" + uid; }
+function loadMsgSeenSet(uid) {
+  msgSeenSet = new Set();
+  msgFreshSet = new Set();
+  if (!uid) return;
+  try {
+    const raw = window.localStorage.getItem(msgSeenStorageKey(uid));
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr)) msgSeenSet = new Set(arr.filter((x) => typeof x === "string"));
+  } catch (e) { console.error("讀取訊息已讀記錄失敗", e); }
+}
+function saveMsgSeenSet() {
+  if (!authUser) return;
+  try {
+    window.localStorage.setItem(msgSeenStorageKey(authUser.uid), JSON.stringify(Array.from(msgSeenSet)));
+  } catch (e) { console.error("保存訊息已讀記錄失敗", e); }
 }
 
 /* ---------------- toast / modal / errors ---------------- */
@@ -739,6 +762,7 @@ auth.onAuthStateChanged(async (user) => {
   }
   authUser = user;
   loadOpenedSet(user.uid);
+  loadMsgSeenSet(user.uid);
   const ref = db.collection("users").doc(user.uid);
   try {
     const snap = await ref.get();
@@ -801,7 +825,7 @@ function teardownData() {
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
-  openedSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
+  openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
 }
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
 $("#logoutBtn").addEventListener("click", logout);
@@ -827,6 +851,8 @@ function startData() {
   const onMsg = (snap) => {
     snap.docs.forEach((d) => { msgMap[d.id] = Object.assign({ id: d.id }, d.data()); });
     messagesArr = Object.values(msgMap).sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    // 未睇過嘅訊息加入 fresh 集合，列表會顯示 NEW 徽章；分頁徽章由 renderDots 按已讀記錄決定
+    messagesArr.forEach((m) => { if (!msgSeenSet.has(m.id)) msgFreshSet.add(m.id); });
     renderMessages(); renderDots();
   };
   dataUnsubs.push(db.collection("messages").where("to", "==", uid).onSnapshot(onMsg, (err) => showError("讀取站內訊息失敗", err)));
@@ -942,6 +968,16 @@ $$("#tabs .tab").forEach((tab) => tab.addEventListener("click", () => switchTab(
 function switchTab(name) {
   $$("#tabs .tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === name));
   ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.toggle("hidden", n !== name));
+  if (name === "messages") {
+    // 入到訊息分頁即當已睇：記低已讀，令分頁上面嘅 NEW 徽章消失；
+    // 列表入面嘅徽章今次唔清住，等用家睇到邊幾則係新，離開分頁先清（見下面 else 分支）
+    messagesArr.forEach((m) => msgSeenSet.add(m.id));
+    saveMsgSeenSet();
+  } else {
+    let hadFresh = false;
+    msgFreshSet.forEach((id) => { if (msgSeenSet.has(id)) { msgFreshSet.delete(id); hadFresh = true; } });
+    if (hadFresh) renderMessages();
+  }
   if (name === "replies") renderRepliesHistory();
   if (name === "received" || name === "messages") renderDots();
 }
@@ -950,7 +986,8 @@ function renderDots() {
   const key = (d) => d.deliveredDate || dateStrFromTs(d.createdAt);
   const unopened = receivedArr.some((d) => key(d) === todayStr() && !openedSet.has(d.id));
   $("#recvDot").classList.toggle("hidden", !unopened);
-  $("#msgDot").classList.toggle("hidden", true); // 訊息冇已讀狀態欄位，唔顯示紅點
+  const hasNewMsg = messagesArr.some((m) => !msgSeenSet.has(m.id));
+  $("#msgDot").classList.toggle("hidden", !hasNewMsg);
 }
 
 /* ---------------- compose ---------------- */
@@ -1212,7 +1249,7 @@ function renderMine() {
 function renderMessages() {
   const list = messagesArr;
   $("#msgList").innerHTML = list.length ? list.map((m) =>
-    '<article class="msg-item"><div class="head"><b>Listen to me 團隊</b><span>' + labelFromTs(m.createdAt) + "</span></div>" +
+    '<article class="msg-item"><div class="head"><b>Listen to me 團隊' + (msgFreshSet.has(m.id) ? '<span class="new-badge">NEW</span>' : "") + '</b><span>' + labelFromTs(m.createdAt) + "</span></div>" +
     '<div class="txt">' + esc(m.text) + "</div></article>"
   ).join("") : '<div class="empty">暫時冇站內訊息。</div>';
 }
