@@ -175,6 +175,12 @@
       .report-btn{background:none; border:none; color:var(--muted); font-size:.78rem; padding:4px 6px; min-height:0; text-decoration:underline; text-underline-offset:3px}
       .report-btn:hover{color:var(--danger)}
       .report-done{color:var(--muted); font-size:.78rem}
+      .danger-link{background:none; border:none; color:var(--danger); font-size:.8rem; padding:6px 8px; min-height:0; text-decoration:underline; text-underline-offset:3px; opacity:.85}
+      .danger-link:hover{opacity:1}
+      .login-notice{margin-top:14px; background:#e3f2e8; color:var(--ok); border:1px solid var(--ok); border-radius:12px; padding:12px 14px; font-size:.9rem; font-weight:700}
+      @media (prefers-color-scheme: dark){ .login-notice{background:#173325; border-color:#2c5c40} }
+      .del-list{margin:0 0 14px; padding-left:1.2em; color:var(--muted); font-size:.92rem}
+      .del-list li{margin-bottom:4px}
       .letter-actions{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
       .contact-line{margin:16px 0 0; text-align:center; font-size:.85rem; color:var(--muted)}
       .contact-line a{color:var(--brand); font-weight:700}
@@ -274,7 +280,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0329-block-filter-contact -->
+<!-- listen-to-me build: 20261223-0334-delete-account -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -301,6 +307,7 @@
             以 Google 帳戶登入
           </button>
           <p class="contact-line">聯絡我哋：<a href="mailto:pcraig633@gmail.com">pcraig633@gmail.com</a></p>
+          <div class="login-notice hidden" id="loginNotice" role="status"></div>
           <div class="login-error hidden" id="loginError" role="alert"></div>
           <div class="login-recovery hidden" id="loginRecovery">
             <button class="btn ghost" id="loginSignOutBtn" type="button">登出</button>
@@ -413,6 +420,9 @@
             <div id="mineList"></div>
             <h2 class="section-title">已封鎖作者</h2>
             <div id="blocksList"></div>
+            <div style="margin-top:30px; text-align:center">
+              <button class="danger-link" id="deleteAccountBtn" type="button">刪除帳戶</button>
+            </div>
           </section>
 
           <!-- REPLIES HISTORY -->
@@ -579,6 +589,8 @@ let adminMsgHistoryLoaded = false;
 let adminMsgUnsub = null;
 let myBlocksArr = [];              // 自己封鎖咗嘅作者（blocks 集合，blockerId == 自己 uid）
 let blockedAuthorIds = new Set();  // 被自己封鎖嘅作者 uid 集合，派送嗰陣要跳過
+let deletingAccount = false;       // 刪除帳戶進行中：期間鎖住彈窗，唔俾中途閂走
+let accountDeletedNotice = false;  // 帳戶刪除完成後，返去登入頁要顯示「你嘅帳戶已經刪除。」
 
 /* ---------------- 後台列表顯示偏好（localStorage，只影響顯示，唔改任何資料） ---------------- */
 function adminPrefGet(key, fallback) {
@@ -671,7 +683,7 @@ function showError(prefix, err) {
   toast(prefix + (detail ? "：" + detail : ""), true);
 }
 function openModal(html) { $("#modalRoot").innerHTML = '<div class="overlay" id="overlay"><div class="modal">' + html + "</div></div>"; }
-function closeModal() { $("#modalRoot").innerHTML = ""; }
+function closeModal() { if (deletingAccount) return; $("#modalRoot").innerHTML = ""; }
 document.addEventListener("click", (e) => { if (e.target && e.target.id === "overlay") closeModal(); });
 document.addEventListener("click", (e) => { const c = e.target.closest("[data-close]"); if (c) closeModal(); });
 
@@ -739,6 +751,7 @@ function showLoginInitError(prefix, err) {
 function hideLoginError() {
   const box = $("#loginError"); if (box) { box.textContent = ""; box.classList.add("hidden"); }
   const rec = $("#loginRecovery"); if (rec) rec.classList.add("hidden");
+  const notice = $("#loginNotice"); if (notice) { notice.textContent = ""; notice.classList.add("hidden"); }
 }
 authPersistenceReady.catch((err) => {
   if (err) { showLoginError(err); }
@@ -785,6 +798,11 @@ auth.onAuthStateChanged(async (user) => {
     $("#appView").classList.add("hidden");
     $("#loadingView").classList.add("hidden");
     $("#loginView").classList.remove("hidden");
+    if (accountDeletedNotice) {
+      accountDeletedNotice = false;
+      const notice = $("#loginNotice");
+      if (notice) { notice.textContent = "你嘅帳戶已經刪除。"; notice.classList.remove("hidden"); }
+    }
     return;
   }
   authUser = user;
@@ -859,6 +877,116 @@ function teardownData() {
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
 $("#logoutBtn").addEventListener("click", logout);
 $("#blockedLogout").addEventListener("click", logout);
+
+/* ---------------- 刪除帳戶（Apple 指引 5.1.1） ----------------
+   用家拍板：刪帳戶嗰陣，嗰位用家寫過嘅日記全部刪走，唔保留、唔匿名化。
+   次序唔可以調亂：先刪晒資料庫入面屬於自己嘅文件，最後先刪登入帳戶本身。
+   只掂自己 uid 嘅文件，其他用家嘅文件一律唔郁。 */
+$("#deleteAccountBtn").addEventListener("click", () => {
+  if (!authUser || deletingAccount) return;
+  // 第一重確認：列明會冇晒啲乜，同寫明冇得復原
+  openModal("<h3>刪除帳戶？</h3>" +
+    "<p>刪除帳戶之後，以下資料會全部俾人刪走：</p>" +
+    '<ul class="del-list">' +
+    "<li>你寫過嘅所有日記</li>" +
+    "<li>你嘅回覆</li>" +
+    "<li>你嘅檢舉同封鎖紀錄</li>" +
+    "<li>你嘅帳戶檔案</li>" +
+    "</ul>" +
+    "<p><b>刪除後冇得復原。</b></p>" +
+    '<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+    '<button class="btn danger" type="button" data-del-acct-step2>繼續刪除</button></div>');
+});
+document.addEventListener("click", async (e) => {
+  const s2 = e.target.closest("[data-del-acct-step2]");
+  if (s2) {
+    // 第二重確認：要再撳多一次先至執行
+    openModal("<h3>真係要刪除帳戶？</h3>" +
+      "<p>呢一步撳落去就會即刻執行，冇得返轉頭。你寫過嘅所有日記、回覆、檢舉同封鎖紀錄，同埋你嘅帳戶檔案，會全部永久刪除。</p>" +
+      '<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+      '<button class="btn danger" type="button" data-del-acct-confirm>真係刪除我嘅帳戶</button></div>');
+    return;
+  }
+  const cf = e.target.closest("[data-del-acct-confirm]");
+  if (cf) { executeAccountDeletion(); return; }
+  const so = e.target.closest("[data-del-acct-signout]");
+  if (so) { closeModal(); logout(); return; }
+  const rl = e.target.closest("[data-del-acct-reload]");
+  if (rl) { window.location.reload(); return; }
+});
+async function deleteOwnDataInBatches(uid) {
+  // 收集屬於自己嘅文件 reference，照指定次序：日記（連派送池同 id 記錄）→ 回覆 → 檢舉 → 封鎖 → 自己檔案
+  const refs = [];
+  const dSnap = await db.collection("diaries").where("authorId", "==", uid).get();
+  dSnap.docs.forEach((d) => {
+    refs.push(d.ref);
+    refs.push(db.collection("pool").doc(d.id));
+  });
+  const rSnap = await db.collection("replies").where("fromId", "==", uid).get();
+  rSnap.docs.forEach((d) => refs.push(d.ref));
+  const rpSnap = await db.collection("reports").where("reporterId", "==", uid).get();
+  rpSnap.docs.forEach((d) => refs.push(d.ref));
+  const bSnap = await db.collection("blocks").where("blockerId", "==", uid).get();
+  bSnap.docs.forEach((d) => refs.push(d.ref));
+  refs.push(db.collection("users").doc(uid));
+  // 分批寫入：Firestore 每個 batch 上限 500 個操作，保守啲每批 400 個，數量大都唔會出錯
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = db.batch();
+    refs.slice(i, i + 400).forEach((r) => batch.delete(r));
+    await batch.commit();
+  }
+}
+async function executeAccountDeletion() {
+  if (!authUser || deletingAccount) return;
+  const user = auth.currentUser;
+  if (!user) return;
+  const uid = user.uid;
+  deletingAccount = true;
+  openModal("<h3>正在刪除你嘅帳戶…</h3><p>緊係刪緊你嘅日記同其他資料，請稍等，唔好閂住呢個畫面。</p>");
+  // 先停晒資料監聽，費事刪除途中啲監聽器不停報錯彈提示
+  teardownData();
+  if (userUnsub) { userUnsub(); userUnsub = null; }
+  // 第一步：刪資料庫入面屬於自己嘅文件
+  try {
+    await deleteOwnDataInBatches(uid);
+  } catch (err) {
+    console.error("刪除帳戶資料失敗", err);
+    deletingAccount = false;
+    const detail = err && (err.message || err.code) ? (err.message || err.code) : String(err || "");
+    openModal("<h3>刪除未完成</h3><p>刪除你嘅資料嗰陣出咗問題，帳戶未刪得晒。請重新載入頁面之後再試一次。" + (detail ? "<br>（錯誤詳情：" + esc(detail) + "）" : "") + "</p>" +
+      '<div class="row"><button class="btn" type="button" data-del-acct-reload>重新載入</button></div>');
+    return;
+  }
+  // 第二步：資料刪完，先至刪登入帳戶本身
+  accountDeletedNotice = true; // 預先標記：delete 成功會觸發登出，登入頁要顯示完成訊息
+  try {
+    await user.delete();
+  } catch (err) {
+    accountDeletedNotice = false;
+    deletingAccount = false;
+    console.error("刪除登入帳戶失敗", err);
+    if (err && err.code === "auth/requires-recent-login") {
+      // 資料已經刪晒，淨返登入帳戶本身：提示用家登出再登入返，之後再試刪除
+      openModal("<h3>需要重新登入先刪得晒</h3><p>你嘅日記同其他資料已經刪除，但基於保安理由，Firebase 要求你最近登入過先可以刪除登入帳戶本身。請先登出再登入返，之後再撳一次「刪除帳戶」，就會完成埋最後一步。</p>" +
+        '<div class="row"><button class="btn ghost" type="button" data-del-acct-reload>重新載入</button>' +
+        '<button class="btn" type="button" data-del-acct-signout>即刻登出</button></div>');
+    } else {
+      const detail = err && (err.message || err.code) ? (err.message || err.code) : String(err || "");
+      openModal("<h3>刪除未完成</h3><p>你嘅資料已經刪除，但刪除登入帳戶嗰陣出咗問題。請登出再登入返之後再試一次。" + (detail ? "<br>（錯誤詳情：" + esc(detail) + "）" : "") + "</p>" +
+        '<div class="row"><button class="btn ghost" type="button" data-del-acct-reload>重新載入</button>' +
+        '<button class="btn" type="button" data-del-acct-signout>即刻登出</button></div>');
+    }
+    return;
+  }
+  // 第三步：全部完成，自動登出返去登入頁（delete 成功本身已經會觸發登出狀態；
+  // onAuthStateChanged 見到 accountDeletedNotice 會喺登入頁顯示「你嘅帳戶已經刪除。」）
+  deletingAccount = false;
+  closeModal();
+  try { await auth.signOut(); } catch (e) { /* 帳戶已刪除，signOut 報錯可以唔理 */ }
+  forceLoginView();
+  const notice = $("#loginNotice");
+  if (notice) { notice.textContent = "你嘅帳戶已經刪除。"; notice.classList.remove("hidden"); }
+}
 
 /* ---------------- data listeners ---------------- */
 function startData() {
