@@ -221,6 +221,11 @@
       .note-card h3{margin:0 0 6px; font-size:.98rem}
       .note-card p{margin:0 0 6px}
       .note-card p:last-child{margin:0}
+      .admin-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+      .admin-head .section-title{flex:1 1 auto}
+      .sort-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+      .sort-row label{font-size:.85rem; color:var(--muted); font-weight:700}
+      .sort-row select{border:1.5px solid var(--line); background:var(--surface); border-radius:999px; padding:7px 12px; font-size:.88rem; min-height:38px}
 
       /* ---------- modal / toast ---------- */
       .overlay{position:fixed; inset:0; background:rgba(8,18,12,.55); display:grid; place-items:center; padding:18px; z-index:60}
@@ -254,7 +259,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0122-admin-unlimited -->
+<!-- listen-to-me build: 20261223-0144-admin-collapse-sort -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -422,15 +427,41 @@
             <div class="stat"><b id="statBlocked">0</b><span>已封鎖用家</span></div>
           </div>
 
-          <h2 class="section-title">用家管理</h2>
-          <div id="adminUsers"></div>
-
-          <h2 class="section-title">全部日記（查閱不當內容）</h2>
-          <div class="toolbar">
-            <button class="btn ghost small" id="adminFilterAll" type="button">全部</button>
-            <button class="btn ghost small" id="adminFilterFlag" type="button">只顯示較長篇幅</button>
+          <div class="admin-head">
+            <h2 class="section-title">註冊用家</h2>
+            <button class="btn ghost small" id="adminUsersToggle" type="button" aria-expanded="true" aria-controls="adminUsersBody">收起</button>
           </div>
-          <div id="adminDiaries"></div>
+          <div id="adminUsersBody">
+            <div class="sort-row">
+              <label for="adminUsersSort">排序</label>
+              <select id="adminUsersSort">
+                <option value="created_desc">註冊時間：新到舊</option>
+                <option value="created_asc">註冊時間：舊到新</option>
+                <option value="count_desc">日記數量：多到少</option>
+                <option value="count_asc">日記數量：少到多</option>
+              </select>
+            </div>
+            <div id="adminUsers"></div>
+          </div>
+
+          <div class="admin-head">
+            <h2 class="section-title">全部日記（查閱不當內容）</h2>
+            <button class="btn ghost small" id="adminDiariesToggle" type="button" aria-expanded="true" aria-controls="adminDiariesBody">收起</button>
+          </div>
+          <div id="adminDiariesBody">
+            <div class="sort-row">
+              <label for="adminDiariesSort">排序</label>
+              <select id="adminDiariesSort">
+                <option value="date_desc">日期：新到舊</option>
+                <option value="date_asc">日期：舊到新</option>
+              </select>
+            </div>
+            <div class="toolbar">
+              <button class="btn ghost small" id="adminFilterAll" type="button">全部</button>
+              <button class="btn ghost small" id="adminFilterFlag" type="button">只顯示較長篇幅</button>
+            </div>
+            <div id="adminDiaries"></div>
+          </div>
           </div><!-- /adminMain -->
 
         </div>
@@ -514,6 +545,33 @@ let adminUsers = [];
 let adminDiaries = [];
 let adminLoaded = false;
 let adminProfileUid = null;
+
+/* ---------------- 後台列表顯示偏好（localStorage，只影響顯示，唔改任何資料） ---------------- */
+function adminPrefGet(key, fallback) {
+  try { const v = window.localStorage.getItem(key); return v == null ? fallback : v; }
+  catch (e) { return fallback; }
+}
+function adminPrefSet(key, val) {
+  try { window.localStorage.setItem(key, val); } catch (e) { console.error("保存後台顯示偏好失敗", e); }
+}
+const ADMIN_USER_SORTS = ["created_desc", "created_asc", "count_desc", "count_asc"];
+const ADMIN_DIARY_SORTS = ["date_desc", "date_asc"];
+let adminUsersCollapsed = adminPrefGet("ltm_admin_users_collapsed", "0") === "1";
+let adminDiariesCollapsed = adminPrefGet("ltm_admin_diaries_collapsed", "0") === "1";
+let adminUsersSort = adminPrefGet("ltm_admin_users_sort", "created_desc");
+if (ADMIN_USER_SORTS.indexOf(adminUsersSort) === -1) adminUsersSort = "created_desc";
+let adminDiariesSort = adminPrefGet("ltm_admin_diaries_sort", "date_desc");
+if (ADMIN_DIARY_SORTS.indexOf(adminDiariesSort) === -1) adminDiariesSort = "date_desc";
+function applyAdminSections() {
+  const ub = $("#adminUsersBody"); if (ub) ub.classList.toggle("hidden", adminUsersCollapsed);
+  const ut = $("#adminUsersToggle");
+  if (ut) { ut.textContent = adminUsersCollapsed ? "展開" : "收起"; ut.setAttribute("aria-expanded", String(!adminUsersCollapsed)); }
+  const dbd = $("#adminDiariesBody"); if (dbd) dbd.classList.toggle("hidden", adminDiariesCollapsed);
+  const dt = $("#adminDiariesToggle");
+  if (dt) { dt.textContent = adminDiariesCollapsed ? "展開" : "收起"; dt.setAttribute("aria-expanded", String(!adminDiariesCollapsed)); }
+  const us = $("#adminUsersSort"); if (us) us.value = adminUsersSort;
+  const ds = $("#adminDiariesSort"); if (ds) ds.value = adminDiariesSort;
+}
 
 function diaryCountOf(u) { return (u && u.diaryCount) || 0; }
 function isTreeUser(u) {
@@ -1205,6 +1263,26 @@ $("#backToApp").addEventListener("click", () => {
 });
 $("#adminFilterAll").addEventListener("click", () => { adminLongOnly = false; renderAdminDiaries(); });
 $("#adminFilterFlag").addEventListener("click", () => { adminLongOnly = true; renderAdminDiaries(); });
+$("#adminUsersToggle").addEventListener("click", () => {
+  adminUsersCollapsed = !adminUsersCollapsed;
+  adminPrefSet("ltm_admin_users_collapsed", adminUsersCollapsed ? "1" : "0");
+  applyAdminSections();
+});
+$("#adminDiariesToggle").addEventListener("click", () => {
+  adminDiariesCollapsed = !adminDiariesCollapsed;
+  adminPrefSet("ltm_admin_diaries_collapsed", adminDiariesCollapsed ? "1" : "0");
+  applyAdminSections();
+});
+$("#adminUsersSort").addEventListener("change", (e) => {
+  adminUsersSort = e.target.value;
+  adminPrefSet("ltm_admin_users_sort", adminUsersSort);
+  renderAdmin();
+});
+$("#adminDiariesSort").addEventListener("change", (e) => {
+  adminDiariesSort = e.target.value;
+  adminPrefSet("ltm_admin_diaries_sort", adminDiariesSort);
+  renderAdminDiaries();
+});
 
 async function loadAdmin() {
   try {
@@ -1222,7 +1300,14 @@ function renderAdmin() {
   $("#statDiaries").textContent = adminDiaries.length;
   $("#statTree").textContent = adminUsers.filter(isTreeUser).length;
   $("#statBlocked").textContent = adminUsers.filter((u) => u.blocked).length;
-  $("#adminUsers").innerHTML = adminUsers.length ? adminUsers.map((u) =>
+  applyAdminSections();
+  // 排序只改變顯示次序：用副本嚟排，唔郁 adminUsers 本身嘅資料同次序
+  const sortedUsers = adminUsers.slice();
+  if (adminUsersSort === "created_asc") sortedUsers.sort((a, b) => tsMillis(a.createdAt) - tsMillis(b.createdAt));
+  else if (adminUsersSort === "count_desc") sortedUsers.sort((a, b) => (diaryCountOf(b) - diaryCountOf(a)) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
+  else if (adminUsersSort === "count_asc") sortedUsers.sort((a, b) => (diaryCountOf(a) - diaryCountOf(b)) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
+  else sortedUsers.sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  $("#adminUsers").innerHTML = sortedUsers.length ? sortedUsers.map((u) =>
     '<div class="user-row"><div class="top"><div><button class="author-link" type="button" data-admin-profile="' + u.id + '" title="查看個人檔案">' + esc(u.name || "—") + "</button>" +
     (isTreeUser(u) ? '<span class="badge-tree">熟悉的陌生人</span>' : "") +
     (u.role === "admin" ? '<span class="badge-tree">管理員</span>' : "") +
@@ -1244,6 +1329,9 @@ function renderAdmin() {
 function renderAdminDiaries() {
   let list = adminDiaries.slice();
   if (adminLongOnly) list = list.filter((d) => (d.text || "").length > 40);
+  // 排序只改變顯示次序：喺副本上面排，唔郁 adminDiaries 本身
+  if (adminDiariesSort === "date_asc") list.sort((a, b) => (tsMillis(a.createdAt) - tsMillis(b.createdAt)) || String(a.date || "").localeCompare(String(b.date || "")));
+  else list.sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || String(b.date || "").localeCompare(String(a.date || "")));
   $("#adminDiaries").innerHTML = list.length ? list.map((d) => {
     const a = adminUserById(d.authorId);
     return '<div class="admin-diary"><div class="top"><div>' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" : "<b>—</b>") + ' <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : d.authorId) + "</span>" +
