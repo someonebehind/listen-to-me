@@ -259,7 +259,7 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
-<!-- listen-to-me build: 20261223-0144-admin-collapse-sort -->
+<!-- listen-to-me build: 20261223-0152-admin-msg-history -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -545,6 +545,10 @@ let adminUsers = [];
 let adminDiaries = [];
 let adminLoaded = false;
 let adminProfileUid = null;
+let adminMsgHistory = [];      // 管理員曾發俾檔案頁用家嘅訊息（messages 集合，to == uid）
+let adminMsgHistoryUid = null;
+let adminMsgHistoryLoaded = false;
+let adminMsgUnsub = null;
 
 /* ---------------- 後台列表顯示偏好（localStorage，只影響顯示，唔改任何資料） ---------------- */
 function adminPrefGet(key, fallback) {
@@ -793,6 +797,7 @@ auth.onAuthStateChanged(async (user) => {
 function teardownData() {
   dataUnsubs.forEach((u) => { try { u(); } catch (e) {} });
   dataUnsubs = []; dataStarted = false;
+  stopAdminMsgListener(); adminMsgHistory = []; adminMsgHistoryUid = null; adminMsgHistoryLoaded = false;
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
@@ -1380,6 +1385,7 @@ function renderAdminProfile() {
       ? '<button class="btn ghost small" type="button" data-admin-unblock="' + u.id + '">解除封鎖</button>'
       : '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
     "</div></div>" +
+    '<h2 class="section-title">訊息紀錄</h2><div id="adminMsgHistory"></div>' +
     '<h2 class="section-title">佢寫過嘅日記（共 ' + mine.length + " 篇）</h2>" +
     (mine.length ? mine.map((d) =>
       '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + (d.recipientId ? " · 已派送" : " · 未派送") + "</div>" +
@@ -1388,9 +1394,39 @@ function renderAdminProfile() {
       (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
       "</div>"
     ).join("") : '<div class="empty">呢位用家仲未寫過日記。</div>');
+  renderAdminMsgHistory();
+}
+/* 訊息紀錄：即時監聽 messages 集合入面 to == 呢位用家嘅訊息，只喺管理員後台檔案頁用。
+   用 onSnapshot 監聽，管理員喺檔案頁新發一則訊息，紀錄會即時更新，新嗰則排最頂。 */
+function stopAdminMsgListener() {
+  if (adminMsgUnsub) { try { adminMsgUnsub(); } catch (e) {} adminMsgUnsub = null; }
+}
+function startAdminMsgListener(uid) {
+  stopAdminMsgListener();
+  adminMsgHistory = []; adminMsgHistoryUid = uid; adminMsgHistoryLoaded = false;
+  adminMsgUnsub = db.collection("messages").where("to", "==", uid).onSnapshot((snap) => {
+    const mt = (m) => tsMillis(m.createdAt) || Number.MAX_SAFE_INTEGER; // 啱啱發出、伺服器時間未回填嗰則排最頂
+    adminMsgHistory = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).sort((a, b) => mt(b) - mt(a));
+    adminMsgHistoryLoaded = true;
+    if (adminProfileUid === uid) renderAdminMsgHistory();
+  }, (err) => {
+    console.error("讀取訊息紀錄失敗", err);
+    adminMsgHistoryLoaded = true;
+    if (adminProfileUid === uid) renderAdminMsgHistory();
+  });
+}
+function renderAdminMsgHistory() {
+  const box = $("#adminMsgHistory");
+  if (!box) return;
+  if (!adminMsgHistoryLoaded) { box.innerHTML = '<div class="empty">載入中…</div>'; return; }
+  box.innerHTML = adminMsgHistory.length ? adminMsgHistory.map((m) =>
+    '<article class="msg-item"><div class="head"><span>發送時間</span><span>' + (m.createdAt ? labelFromTs(m.createdAt) : "剛剛") + "</span></div>" +
+    '<div class="txt">' + esc(m.text) + "</div></article>"
+  ).join("") : '<div class="empty">未曾向呢位用家發過訊息。</div>';
 }
 function openAdminProfile(uid) {
   adminProfileUid = uid;
+  if (adminMsgHistoryUid !== uid || !adminMsgUnsub) startAdminMsgListener(uid);
   renderAdminProfile();
   $("#adminProfile").classList.remove("hidden");
   $("#adminMain").classList.add("hidden");
@@ -1398,6 +1434,8 @@ function openAdminProfile(uid) {
 }
 function closeAdminProfile() {
   adminProfileUid = null;
+  stopAdminMsgListener();
+  adminMsgHistory = []; adminMsgHistoryUid = null; adminMsgHistoryLoaded = false;
   const box = $("#adminProfile");
   if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
   const main = $("#adminMain");
