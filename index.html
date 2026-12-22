@@ -64,12 +64,7 @@
       }
       .google-btn:hover{border-color:var(--brand); transform:translateY(-1px)}
       .google-btn svg{flex:none}
-      .demo-note{text-align:center; color:var(--muted); font-size:.8rem; margin:10px 0 0}
-      .how{margin:22px 2px 0; display:grid; gap:12px}
-      .how-item{display:flex; gap:14px; align-items:flex-start; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
-      .how-item .n{flex:none; width:30px; height:30px; border-radius:50%; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:900; font-size:.9rem; margin-top:2px}
-      .how-item h3{margin:0 0 2px; font-size:.98rem}
-      .how-item p{margin:0; color:var(--muted); font-size:.88rem}
+      .login-error{margin-top:14px; background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger); border-radius:12px; padding:12px 14px; font-size:.9rem; font-weight:700; white-space:pre-wrap; word-break:break-word}
 
       /* ---------- app chrome ---------- */
       .topbar{
@@ -199,6 +194,19 @@
       .actions .btn{min-height:40px}
       .admin-diary .txt{font-family:"Noto Serif TC",serif; white-space:pre-wrap; line-height:1.85; margin-top:6px; word-break:break-word}
       .admin-diary img{width:100%; max-height:240px; object-fit:cover; border-radius:12px; margin-top:10px}
+      .author-link{background:none; border:none; color:var(--brand); font-weight:800; text-decoration:underline; text-underline-offset:3px; padding:0; min-height:0; font-size:inherit; text-align:left}
+      .author-link:hover{color:var(--brand-deep)}
+      .profile-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); margin-top:16px}
+      .profile-head{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+      .profile-avatar{width:64px; height:64px; border-radius:50%; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:900; font-size:1.5rem; flex:none; overflow:hidden}
+      .profile-avatar img{width:64px; height:64px; object-fit:cover}
+      .profile-head .pname{font-family:"Noto Serif TC",serif; font-size:1.3rem; font-weight:900; margin:0}
+      .profile-head .pemail{color:var(--muted); font-size:.88rem; word-break:break-all}
+      .profile-facts{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px}
+      @media (min-width:640px){ .profile-facts{grid-template-columns:repeat(4,1fr)} }
+      .profile-fact{background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+      .profile-fact span{display:block; color:var(--muted); font-size:.75rem; font-weight:700}
+      .profile-fact b{font-size:.98rem}
       .note-card{background:var(--amber-soft); border:1px solid var(--amber); border-radius:var(--radius); padding:16px 18px; font-size:.9rem}
       .note-card h3{margin:0 0 6px; font-size:.98rem}
       .note-card p{margin:0 0 6px}
@@ -236,30 +244,23 @@
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://someonebehind.github.io/listen-to-me/assets/og-image.png" />
-<!-- listen-to-me build: 20261222-0749-listen-to-me-firebase -->
+<!-- listen-to-me build: 20261222-0803-listen-to-me-fixes -->
 </head>
   <body>
     <!-- ================= LOGIN ================= -->
     <div id="loginView">
       <div class="wrap">
         <div class="login-hero">
-          <img src="assets/img-e3c363643103-s.jpg" alt="大樹樹窿入面飛出發光信件的插畫" />
+          <img src="assets/hero.jpg" alt="大樹樹窿入面飛出發光信件的插畫" />
         </div>
         <div class="login-card">
           <h1>Listen to me</h1>
-          <p class="tagline">每日寫一篇日記，寄俾世界上一個陌生人。</p>
-          <p class="lede">你唔會知佢係邊個，佢都唔會知你係邊個。你只需要老實寫低今日，封信就會去到一個人手上；而你，每日都會收到一封嚟自遠方嘅日記。</p>
+          <p class="tagline">每日一篇日記，寄俾世界上一個陌生人。</p>
           <button class="google-btn" id="googleBtn" type="button">
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-            使用 Google 帳戶登入 / 註冊
+            以 Google 帳戶登入
           </button>
-          <p class="demo-note">以你嘅 Google 帳戶登入或註冊，唔使另外記密碼。日記會安全噉存放在雲端，重新整理都唔會唔見。</p>
-        </div>
-        <div class="how">
-          <div class="how-item"><div class="n">1</div><div><h3>寫低今日</h3><p>每日一篇，可以加一張相。唔使靚，唔使長，老實就得。</p></div></div>
-          <div class="how-item"><div class="n">2</div><div><h3>寄俾一個陌生人</h3><p>按下寄出，你嘅日記只會去到世界上隨機一個人手上，唔會多過一個。</p></div></div>
-          <div class="how-item"><div class="n">3</div><div><h3>收到一封遠方嘅日記</h3><p>每日你都會喺 app 入面收到一封陌生人嘅日記，靜靜地睇，毋須回覆。</p></div></div>
-          <div class="how-item"><div class="n">4</div><div><h3>寫滿 21 篇，成為「樹窿」</h3><p>寫超過 20 篇日記會解鎖成就「樹窿」，由嗰日起，你可以回覆你收到嘅日記（只限文字）。</p></div></div>
+          <div class="login-error hidden" id="loginError" role="alert"></div>
         </div>
       </div>
     </div>
@@ -379,6 +380,8 @@
             <button class="btn ghost" id="exportAll" type="button">匯出全部日記（.txt）</button>
             <button class="btn ghost" id="broadcastBtn" type="button">向全體用家發訊息</button>
           </div>
+          <div id="adminProfile" class="hidden"></div>
+          <div id="adminMain">
           <div class="stats">
             <div class="stat"><b id="statUsers">0</b><span>註冊用家</span></div>
             <div class="stat"><b id="statDiaries">0</b><span>日記總數</span></div>
@@ -395,6 +398,7 @@
             <button class="btn ghost small" id="adminFilterFlag" type="button">只顯示較長篇幅</button>
           </div>
           <div id="adminDiaries"></div>
+          </div><!-- /adminMain -->
 
         </div>
 
@@ -473,6 +477,7 @@ let adminLongOnly = false;
 let adminUsers = [];
 let adminDiaries = [];
 let adminLoaded = false;
+let adminProfileUid = null;
 
 function diaryCountOf(u) { return (u && u.diaryCount) || 0; }
 function isTreeUser(u) {
@@ -501,17 +506,49 @@ document.addEventListener("click", (e) => { if (e.target && e.target.id === "ove
 document.addEventListener("click", (e) => { const c = e.target.closest("[data-close]"); if (c) closeModal(); });
 
 /* ---------------- auth ---------------- */
+function loginErrorText(err) {
+  const code = err && err.code ? err.code : "";
+  const known = {
+    "auth/unauthorized-domain": "呢個網站網域未加入 Firebase 授權清單，登入俾系統擋住咗。請聯絡管理員處理。",
+    "auth/network-request-failed": "網絡連線出咗問題，登入唔成功。請檢查網絡之後再試一次。",
+    "auth/user-disabled": "呢個帳戶已被停用，唔可以登入。如有疑問，請聯絡管理員。",
+    "auth/operation-not-allowed": "Google 登入功能暫時未啟用，請聯絡管理員處理。",
+    "auth/invalid-api-key": "登入設定有誤，請聯絡管理員處理。",
+    "auth/web-storage-unsupported": "你嘅瀏覽器封鎖咗登入需要嘅儲存空間（可能係無痕模式或者設定太嚴）。請用一般瀏覽模式再試。",
+    "auth/cookies-not-enabled": "你嘅瀏覽器未開 Cookie，登入唔到。請開啟 Cookie 之後再試。",
+    "auth/cancelled-popup-request": "登入程序被中斷，請再試一次。",
+    "auth/popup-blocked": "瀏覽器擋住咗登入視窗，請再試一次。",
+    "auth/internal-error": "登入服務暫時出錯，請遲啲再試。"
+  };
+  let msg = known[code] || "登入唔成功，請再試一次。如果試多幾次都係咁，請將下面嘅錯誤資料話俾管理員知。";
+  const detail = err && (err.message || err.code) ? (err.message || err.code) : "";
+  if (detail && !known[code]) msg += "\n（錯誤詳情：" + detail + "）";
+  else if (detail && code) msg += "\n（錯誤代碼：" + code + "）";
+  return msg;
+}
+function showLoginError(err) {
+  console.error("登入失敗", err);
+  const box = $("#loginError");
+  if (box) { box.textContent = "登入失敗：" + loginErrorText(err); box.classList.remove("hidden"); }
+  toast("登入失敗，請睇登入頁面嘅提示", true);
+}
+function hideLoginError() { const box = $("#loginError"); if (box) { box.textContent = ""; box.classList.add("hidden"); } }
+
 $("#googleBtn").addEventListener("click", () => {
+  hideLoginError();
+  const btn = $("#googleBtn");
+  btn.disabled = true;
   const provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider).catch((err) => {
-    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment" || err.code === "auth/cancelled-popup-request")) {
-      auth.signInWithRedirect(provider).catch((e2) => showError("登入失敗", e2));
-    } else if (err && err.code !== "auth/popup-closed-by-user") {
-      showError("登入失敗", err);
-    }
+  // 以 redirect 為主：手機瀏覽器（尤其 iOS Safari / app 內瀏覽器）會擋彈窗，唔用 signInWithPopup
+  auth.signInWithRedirect(provider).catch((err) => {
+    btn.disabled = false;
+    showLoginError(err);
   });
 });
-auth.getRedirectResult().catch((err) => { if (err) showError("登入失敗", err); });
+// 頁面載入時先處理由 Google redirect 返回嘅結果；有錯即刻喺登入頁顯示，唔好靜靜失敗
+auth.getRedirectResult().then((result) => {
+  if (result && result.user) hideLoginError();
+}).catch((err) => { if (err) showLoginError(err); });
 
 auth.onAuthStateChanged(async (user) => {
   if (!user) {
@@ -873,10 +910,12 @@ $("#adminBtn").addEventListener("click", async () => {
   if (!me || me.role !== "admin") return;
   $("#userArea").classList.add("hidden");
   $("#adminArea").classList.remove("hidden");
+  closeAdminProfile();
   await loadAdmin();
   window.scrollTo({ top: 0 });
 });
 $("#backToApp").addEventListener("click", () => {
+  closeAdminProfile();
   $("#adminArea").classList.add("hidden");
   $("#userArea").classList.remove("hidden");
   renderAll();
@@ -901,7 +940,7 @@ function renderAdmin() {
   $("#statTree").textContent = adminUsers.filter(isTreeUser).length;
   $("#statBlocked").textContent = adminUsers.filter((u) => u.blocked).length;
   $("#adminUsers").innerHTML = adminUsers.length ? adminUsers.map((u) =>
-    '<div class="user-row"><div class="top"><div><b>' + esc(u.name || "—") + "</b>" +
+    '<div class="user-row"><div class="top"><div><button class="author-link" type="button" data-admin-profile="' + u.id + '" title="查看個人檔案">' + esc(u.name || "—") + "</button>" +
     (isTreeUser(u) ? '<span class="badge-tree">樹窿</span>' : "") +
     (u.role === "admin" ? '<span class="badge-tree">管理員</span>' : "") +
     '<div class="meta">' + esc(u.email || "") + " · 已寫 " + diaryCountOf(u) + " 篇</div></div>" +
@@ -917,19 +956,81 @@ function renderAdmin() {
     "</div></div>"
   ).join("") : '<div class="empty">暫時冇用家。</div>';
   renderAdminDiaries();
+  if (adminProfileUid) renderAdminProfile();
 }
 function renderAdminDiaries() {
   let list = adminDiaries.slice();
   if (adminLongOnly) list = list.filter((d) => (d.text || "").length > 40);
   $("#adminDiaries").innerHTML = list.length ? list.map((d) => {
     const a = adminUserById(d.authorId);
-    return '<div class="admin-diary"><div class="top"><div><b>' + esc(a ? (a.name || "—") : "—") + '</b> <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : d.authorId) + "</span>" +
+    return '<div class="admin-diary"><div class="top"><div>' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" : "<b>—</b>") + ' <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : d.authorId) + "</span>" +
       '<div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + (d.recipientId ? " · 已派送" : " · 未派送") + "</div></div>" +
       '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
       '<div class="txt">' + esc(d.text) + "</div>" +
       (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
       "</div>";
   }).join("") : '<div class="empty">冇符合條件嘅日記。</div>';
+}
+function treeStatusLabel(u) {
+  if (u.treehole === false) return "已被收回";
+  if (isTreeUser(u)) return "已解鎖";
+  return "未解鎖";
+}
+function renderAdminProfile() {
+  const box = $("#adminProfile");
+  if (!box || !adminProfileUid) return;
+  const u = adminUserById(adminProfileUid);
+  if (!u) { box.innerHTML = '<div class="empty">搵唔到呢位用家。</div>'; return; }
+  const mine = adminDiaries.filter((d) => d.authorId === u.id);
+  const avatar = u.photoURL
+    ? '<img src="' + esc(u.photoURL) + '" alt="" />'
+    : esc((u.name || "樹").slice(0, 1));
+  box.innerHTML =
+    '<button class="btn ghost" type="button" data-admin-back style="margin-top:16px">← 返回日記列表</button>' +
+    '<div class="profile-card"><div class="profile-head">' +
+    '<div class="profile-avatar">' + avatar + "</div>" +
+    '<div style="min-width:0;flex:1"><p class="pname">' + esc(u.name || "—") +
+    (isTreeUser(u) ? '<span class="badge-tree">樹窿</span>' : "") +
+    (u.role === "admin" ? '<span class="badge-tree">管理員</span>' : "") + "</p>" +
+    '<div class="pemail">' + esc(u.email || "") + "</div></div>" +
+    '<span class="status ' + (u.blocked ? "blocked" : "ok") + '">' + (u.blocked ? "已封鎖" : "正常") + "</span></div>" +
+    '<div class="profile-facts">' +
+    '<div class="profile-fact"><span>註冊日期</span><b>' + labelFromTs(u.createdAt) + "</b></div>" +
+    '<div class="profile-fact"><span>已寫日記總數</span><b>' + diaryCountOf(u) + " 篇</b></div>" +
+    '<div class="profile-fact"><span>樹窿狀態</span><b>' + treeStatusLabel(u) + "</b></div>" +
+    '<div class="profile-fact"><span>封鎖狀態</span><b>' + (u.blocked ? "已封鎖" : "未封鎖") + "</b></div>" +
+    "</div>" +
+    '<div class="actions">' +
+    '<button class="btn small" type="button" data-admin-msg="' + u.id + '">向呢位用家發站內訊息</button>' +
+    (isTreeUser(u)
+      ? '<button class="btn warn small" type="button" data-admin-tree-revoke="' + u.id + '">收回「樹窿」</button>'
+      : '<button class="btn ghost small" type="button" data-admin-tree-grant="' + u.id + '">授予「樹窿」</button>') +
+    (u.blocked
+      ? '<button class="btn ghost small" type="button" data-admin-unblock="' + u.id + '">解除封鎖</button>'
+      : '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
+    "</div></div>" +
+    '<h2 class="section-title">佢寫過嘅日記（共 ' + mine.length + " 篇）</h2>" +
+    (mine.length ? mine.map((d) =>
+      '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + (d.recipientId ? " · 已派送" : " · 未派送") + "</div>" +
+      '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
+      '<div class="txt">' + esc(d.text) + "</div>" +
+      (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
+      "</div>"
+    ).join("") : '<div class="empty">呢位用家仲未寫過日記。</div>');
+}
+function openAdminProfile(uid) {
+  adminProfileUid = uid;
+  renderAdminProfile();
+  $("#adminProfile").classList.remove("hidden");
+  $("#adminMain").classList.add("hidden");
+  window.scrollTo({ top: 0 });
+}
+function closeAdminProfile() {
+  adminProfileUid = null;
+  const box = $("#adminProfile");
+  if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
+  const main = $("#adminMain");
+  if (main) main.classList.remove("hidden");
 }
 function openMsgModal(toId, name) {
   openModal("<h3>發送訊息俾 " + esc(name) + "</h3><p>訊息會出現喺對方 app 入面嘅「站內訊息」，唔會經電郵。</p>" +
@@ -939,6 +1040,10 @@ function openMsgModal(toId, name) {
 }
 $("#broadcastBtn").addEventListener("click", () => openMsgModal("all", "全體用家"));
 document.addEventListener("click", async (e) => {
+  const ap = e.target.closest("[data-admin-profile]");
+  if (ap) { openAdminProfile(ap.getAttribute("data-admin-profile")); return; }
+  const abk = e.target.closest("[data-admin-back]");
+  if (abk) { closeAdminProfile(); window.scrollTo({ top: 0 }); return; }
   const am = e.target.closest("[data-admin-msg]");
   if (am) { const u = adminUserById(am.getAttribute("data-admin-msg")); if (u) openMsgModal(u.id, u.name || "用家"); return; }
   const as = e.target.closest("[data-admin-send]");
