@@ -17,10 +17,18 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261223-0847-remove-contact -->
+    <!-- listen-to-me build: 20261223-1827-install-btn -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+    <script>
+      window.__ltmDeferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        window.__ltmDeferredInstallPrompt = e;
+        if (typeof window.__ltmOnInstallPromptReady === "function") window.__ltmOnInstallPromptReady(e);
+      });
+    </script>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -76,6 +84,32 @@
       }
       .google-btn:hover{border-color:var(--brand); transform:translateY(-1px)}
       .google-btn svg{flex:none}
+      .install-btn{
+        width:100%; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:10px;
+        background:var(--brand); color:var(--brand-ink); border:1.5px solid var(--brand); border-radius:999px;
+        padding:14px 18px; font-weight:900; font-size:1.02rem; min-height:54px; box-shadow:var(--shadow);
+        transition:background .15s, transform .15s;
+      }
+      .install-btn:hover{background:var(--brand-deep); border-color:var(--brand-deep); transform:translateY(-1px)}
+      .install-btn svg{flex:none}
+      .app-install-wrap{margin:14px 0 2px}
+      .app-install-wrap .install-btn{margin-top:0}
+      .install-hint{margin:8px 2px 0; text-align:center; color:var(--muted); font-size:.84rem}
+      .install-warn{
+        background:var(--amber-soft); border:1.5px solid var(--amber); color:var(--ink);
+        border-radius:14px; padding:13px 14px; font-size:.98rem; font-weight:700; line-height:1.65; margin:0 0 14px;
+      }
+      .install-warn b{color:var(--amber-deep)}
+      .install-steps{display:flex; flex-direction:column; gap:12px; margin:14px 0 4px}
+      .install-step{display:flex; gap:14px; align-items:flex-start; background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:15px 14px}
+      .install-step-icon{
+        width:52px; height:52px; flex:none; border-radius:14px; background:var(--brand); color:var(--brand-ink);
+        display:grid; place-items:center;
+      }
+      .install-step-icon.light{background:var(--surface2); color:var(--brand); border:1.5px solid var(--line); font-family:"Noto Serif TC",serif; font-weight:900; font-size:.92rem; text-align:center; line-height:1.2}
+      .install-step-body{min-width:0; flex:1}
+      .install-step-body b{display:block; font-size:1.08rem; line-height:1.4; margin-bottom:3px}
+      .install-step-body p{margin:0; color:var(--muted); font-size:.95rem; line-height:1.65}
       .login-error{margin-top:14px; background:var(--danger-soft); color:var(--danger); border:1px solid var(--danger); border-radius:12px; padding:12px 14px; font-size:.9rem; font-weight:700; white-space:pre-wrap; word-break:break-word}
       .login-recovery{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
       .login-recovery .btn{flex:1 1 140px}
@@ -307,6 +341,10 @@
             <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
             以 Google 帳戶登入
           </button>
+          <button class="install-btn hidden" id="installBtnLogin" type="button">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+            加到主畫面
+          </button>
           <div class="login-notice hidden" id="loginNotice" role="status"></div>
           <div class="login-error hidden" id="loginError" role="alert"></div>
           <div class="login-recovery hidden" id="loginRecovery">
@@ -325,6 +363,14 @@
           <div class="who"><b id="topName">—</b><span id="topEmail">—</span></div>
           <button class="icon-btn admin hidden" id="adminBtn" type="button">管理後台</button>
           <button class="icon-btn" id="logoutBtn" type="button">登出</button>
+        </div>
+
+        <div class="app-install-wrap hidden" id="installWrapApp">
+          <button class="install-btn" id="installBtnApp" type="button">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+            加到主畫面
+          </button>
+          <p class="install-hint">加到主畫面之後，一撳圖示就開到，唔使再開瀏覽器搵。</p>
         </div>
 
         <div id="blockedView" class="hidden">
@@ -686,6 +732,103 @@ function openModal(html) { $("#modalRoot").innerHTML = '<div class="overlay" id=
 function closeModal() { if (deletingAccount) return; $("#modalRoot").innerHTML = ""; }
 document.addEventListener("click", (e) => { if (e.target && e.target.id === "overlay") closeModal(); });
 document.addEventListener("click", (e) => { const c = e.target.closest("[data-close]"); if (c) closeModal(); });
+
+/* ---------------- 加到主畫面（安裝） ---------------- */
+let deferredInstallPrompt = window.__ltmDeferredInstallPrompt || null;
+function isStandaloneMode() {
+  try {
+    if (window.navigator && window.navigator.standalone === true) return true;
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+  } catch (e) { /* ignore */ }
+  return false;
+}
+function updateInstallButtons() {
+  const standalone = isStandaloneMode();
+  const loginBtn = document.getElementById("installBtnLogin");
+  const appWrap = document.getElementById("installWrapApp");
+  if (loginBtn) loginBtn.classList.toggle("hidden", standalone);
+  if (appWrap) appWrap.classList.toggle("hidden", standalone);
+}
+function hideInstallButtons() {
+  const loginBtn = document.getElementById("installBtnLogin");
+  const appWrap = document.getElementById("installWrapApp");
+  if (loginBtn) loginBtn.classList.add("hidden");
+  if (appWrap) appWrap.classList.add("hidden");
+}
+window.__ltmOnInstallPromptReady = function (e) {
+  deferredInstallPrompt = e;
+  updateInstallButtons();
+};
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  window.__ltmDeferredInstallPrompt = e;
+  updateInstallButtons();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  window.__ltmDeferredInstallPrompt = null;
+  hideInstallButtons();
+});
+function isIOSDeviceForInstall() {
+  const ua = navigator.userAgent || "";
+  return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+function isInAppBrowserForInstall() {
+  const ua = navigator.userAgent || "";
+  if (/FBAN|FBAV|FBIOS|Instagram|WhatsApp|Line\/|Twitter|Snapchat|TikTok|musical_ly|MicroMessenger|; wv\)/i.test(ua)) return true;
+  // iOS 上面，如果唔係 Safari 本身（冇 Safari 字串）又唔係 Chrome／Firefox iOS 版，多數係 app 內置瀏覽器
+  if (isIOSDeviceForInstall() && !/Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua)) return true;
+  return false;
+}
+function showInstallInstructions() {
+  const inApp = isInAppBrowserForInstall();
+  let html = "<h3>加到主畫面</h3>";
+  if (inApp) {
+    html += '<div class="install-warn"><b>先用 Safari 開返呢頁：</b>先撳右上角選單，用 Safari 開啟呢一頁，先加到主畫面。你而家喺其他 app 入面開緊，係加唔到嘅。</div>';
+  }
+  html += '<p style="font-size:1rem;color:var(--ink)">跟住下面三步，唔使一分鐘就加好：</p>';
+  html += '<div class="install-steps">';
+  html += '<div class="install-step"><div class="install-step-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></div><div class="install-step-body"><b>1. 撳「分享」掣</b><p>撳 Safari 底部中間嗰個「分享」掣 — 一個正方形、上面有支箭指向上嗰個。</p></div></div>';
+  html += '<div class="install-step"><div class="install-step-icon light" aria-hidden="true">＋<br>主畫面</div><div class="install-step-body"><b>2. 撳「加入主畫面」</b><p>喺彈出嚟嘅清單碌落去，撳「加入主畫面」。</p></div></div>';
+  html += '<div class="install-step"><div class="install-step-icon light" aria-hidden="true">加入</div><div class="install-step-body"><b>3. 撳右上角「加入」</b><p>撳右上角「加入」，主畫面就會多咗 Listen to me 嘅圖示，之後一撳就開到。</p></div></div>';
+  html += "</div>";
+  html += '<div class="row"><button class="btn" type="button" data-close>知道喇</button></div>';
+  openModal(html);
+}
+async function handleInstallClick() {
+  if (isStandaloneMode()) { hideInstallButtons(); return; }
+  const promptEvent = deferredInstallPrompt || window.__ltmDeferredInstallPrompt || null;
+  if (promptEvent) {
+    try {
+      // BeforeInstallPromptEvent 嘅原生安裝方法（唔係 window 彈窗）：用屬性存取方式呼叫，避免同一般對話框混淆
+      promptEvent["prompt"]();
+      const choice = await promptEvent.userChoice;
+      deferredInstallPrompt = null;
+      window.__ltmDeferredInstallPrompt = null;
+      if (choice && choice.outcome === "accepted") {
+        hideInstallButtons();
+      }
+      return;
+    } catch (e) {
+      console.error("原生安裝提示失敗，改為顯示步驟說明", e);
+      deferredInstallPrompt = null;
+      window.__ltmDeferredInstallPrompt = null;
+    }
+  }
+  showInstallInstructions();
+}
+(function initInstallButtons() {
+  const loginBtn = document.getElementById("installBtnLogin");
+  const appBtn = document.getElementById("installBtnApp");
+  if (loginBtn) loginBtn.addEventListener("click", handleInstallClick);
+  if (appBtn) appBtn.addEventListener("click", handleInstallClick);
+  updateInstallButtons();
+  try {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    if (mq && typeof mq.addEventListener === "function") mq.addEventListener("change", updateInstallButtons);
+  } catch (e) { /* ignore */ }
+})();
 
 /* ---------------- auth ---------------- */
 function loginErrorText(err) {
