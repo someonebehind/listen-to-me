@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261223-1827-install-btn -->
+    <!-- listen-to-me build: 20261223-2043-bigger-compose -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -152,8 +152,13 @@
       .pill.done{background:#e3f2e8; color:var(--ok); border-color:#bfe0cd}
       @media (prefers-color-scheme: dark){ .pill.done{background:#173325; border-color:#2c5c40} }
       textarea.diary-input{
-        width:100%; min-height:190px; resize:vertical; border:1.5px solid var(--line); border-radius:14px;
-        background:var(--paper); padding:16px; font-family:"Noto Serif TC",serif; font-size:1.02rem; line-height:1.9;
+        width:100%; min-height:240px; resize:vertical; border:1.5px solid var(--line); border-radius:14px;
+        background:var(--paper); padding:18px; font-family:"Noto Serif TC",serif; font-size:1.08rem; line-height:1.9;
+      }
+      /* 寫日記卡片：內距加大，手機上用盡畫面闊度，書寫區更寬敞 */
+      #composeCard{padding:28px}
+      @media (max-width:640px){
+        #composeCard{margin-left:-8px; margin-right:-8px; padding:24px 18px}
       }
       textarea.diary-input:focus{outline:2px solid var(--brand); outline-offset:1px; border-color:transparent}
       .compose-meta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; flex-wrap:wrap}
