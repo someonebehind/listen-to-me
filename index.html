@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261223-2043-bigger-compose -->
+    <!-- listen-to-me build: 20261223-2045-send-first -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -621,6 +621,7 @@ let openedSet = new Set();     // 已打開過嘅日記 id（內容由 localStor
 let msgSeenSet = new Set();    // 已睇過嘅站內訊息 id（同日記已讀一樣，用 localStorage 按用家保存）
 let msgFreshSet = new Set();   // 今次入嚟仲未離開訊息分頁前，列表入面要顯示 NEW 徽章嘅訊息 id（只記喺記憶體）
 let noLetterToday = false;
+let needWriteToday = false;   // 今日未寫自己篇日記：未解鎖收信，派送唔進行，收到區顯示提示句
 let deliveryBusy = false;
 let poolBackfilled = false;
 let selectedMood = "平靜";
@@ -1020,7 +1021,7 @@ function teardownData() {
   myBlocksArr = []; blockedAuthorIds = new Set();
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
-  openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; adminLoaded = false; poolBackfilled = false;
+  openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; needWriteToday = false; adminLoaded = false; poolBackfilled = false;
 }
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
 $("#logoutBtn").addEventListener("click", logout);
@@ -1144,7 +1145,9 @@ function startData() {
   dataUnsubs.push(db.collection("diaries").where("authorId", "==", uid).onSnapshot((snap) => {
     myDiariesArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
-    renderComposeState(); renderProgress(); renderMine();
+    // 收信前置條件跟返自己日記列表同步：未收到今日嗰封、又未寫今日日記，就顯示提示句（已收到嗰封唔受影響）
+    if (me && me.lastReceivedDate !== todayStr()) needWriteToday = !sentTodayCheck();
+    renderComposeState(); renderProgress(); renderMine(); renderReceived();
     loadRepliesFor(myDiariesArr);
   }, (err) => showError("讀取我的日記失敗", err)));
   dataUnsubs.push(db.collection("diaries").where("recipientId", "==", uid).onSnapshot((snap) => {
@@ -1245,6 +1248,23 @@ async function attemptDelivery() {
   deliveryBusy = true;
   const uid = authUser.uid;
   const today = todayStr();
+  // 前置條件：今日要先寄出自己篇日記，先可以收到陌生人嘅日記。
+  // 直接查 diaries 有冇 authorId 係自己、date 係今日嘅紀錄（唔單靠已載入嘅列表，登入嗰陣列表可能未載完）。
+  // 未寫嘅話：成個派送唔進行，唔寫入／唔更改 lastReceivedDate，只係記低狀態等收到區顯示提示句。
+  let wroteToday = sentTodayCheck();
+  if (!wroteToday) {
+    try {
+      const ownSnap = await db.collection("diaries").where("authorId", "==", uid).get();
+      wroteToday = ownSnap.docs.some((d) => d.data().date === today);
+    } catch (e) { console.error("派送前檢查今日日記失敗", e); }
+  }
+  if (!wroteToday) {
+    needWriteToday = true;
+    renderReceived(); renderDots();
+    deliveryBusy = false;
+    return;
+  }
+  needWriteToday = false;
   try {
     // 用派送池抽籤：pool 記錄只得作者同日期，冇日記內容
     const snap = await db.collection("pool").limit(100).get();
@@ -1456,6 +1476,10 @@ $("#sendBtn").addEventListener("click", async () => {
     } else {
       toast("已寄出，佢會去到一位陌生人手上");
     }
+    // 寄出今日篇日記即刻解鎖收信：唔使等重新登入／刷新，即刻自動嘗試派送一次；
+    // 派到嘅話，收到的日記監聽器會即刻將嗰封顯示喺「收到的日記」區
+    needWriteToday = false; noLetterToday = false;
+    attemptDelivery();
   } catch (err) { showError("寄出日記失敗", err); }
   btn.disabled = false;
 });
@@ -1592,6 +1616,8 @@ function renderReceived() {
     box.innerHTML = letterHTML(todayLetter);
   } else if (me.lastReceivedDate === todayStr()) {
     box.innerHTML = '<div class="empty">今日嗰封已經睇咗，聽日再嚟收新一封。</div>';
+  } else if (needWriteToday) {
+    box.innerHTML = '<div class="empty">寫咗今日篇日記，先會收到一封陌生人嘅日記。<br><span style="font-size:.85rem">去「寫日記」寄出今日嗰篇，之後就會即刻為你派送一封。</span></div>';
   } else if (noLetterToday) {
     box.innerHTML = '<div class="empty">今日暫時未有新信<br><span style="font-size:.85rem">暫時冇等待派送嘅日記，遲啲或者聽日再嚟睇下。</span></div>';
   } else {
