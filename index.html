@@ -281,6 +281,14 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://listen-to-me-1e830.web.app/og-image.png" />
 <!-- listen-to-me build: 20261223-0334-delete-account -->
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#2e4a3a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Listen to me" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+<!-- listen-to-me build: 20261223-0826-pwa-manifest-sw -->
 </head>
   <body>
     <!-- ================= LOADING ================= -->
@@ -1963,5 +1971,6 @@ $("#exportAll").addEventListener("click", async () => {
 });
 
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});}</script>
 </body>
 </html>
