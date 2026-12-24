@@ -17,7 +17,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261223-2045-send-first -->
+    <!-- listen-to-me build: 20261225-0652-admin-received -->
+    
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -296,6 +297,10 @@
       .sort-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
       .sort-row label{font-size:.85rem; color:var(--muted); font-weight:700}
       .sort-row select{border:1.5px solid var(--line); background:var(--surface); border-radius:999px; padding:7px 12px; font-size:.88rem; min-height:38px}
+      .recv-dates{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+      .recv-chip{font-size:.75rem; font-weight:700; border-radius:999px; padding:3px 10px; background:var(--amber-soft); border:1px solid var(--amber); color:var(--amber-deep)}
+      .recv-meta{color:var(--muted); font-size:.82rem; margin-top:2px}
+      .recv-meta b{color:var(--ink)}
 
       /* ---------- modal / toast ---------- */
       .overlay{position:fixed; inset:0; background:rgba(8,18,12,.55); display:grid; place-items:center; padding:18px; z-index:60}
@@ -518,6 +523,8 @@
                 <option value="created_asc">註冊時間：舊到新</option>
                 <option value="count_desc">日記數量：多到少</option>
                 <option value="count_asc">日記數量：少到多</option>
+                <option value="received_desc">收到日記：多到少</option>
+                <option value="received_asc">收到日記：少到多</option>
               </select>
             </div>
             <div id="adminUsers"></div>
@@ -652,7 +659,7 @@ function adminPrefGet(key, fallback) {
 function adminPrefSet(key, val) {
   try { window.localStorage.setItem(key, val); } catch (e) { console.error("保存後台顯示偏好失敗", e); }
 }
-const ADMIN_USER_SORTS = ["created_desc", "created_asc", "count_desc", "count_asc"];
+const ADMIN_USER_SORTS = ["created_desc", "created_asc", "count_desc", "count_asc", "received_desc", "received_asc"];
 const ADMIN_DIARY_SORTS = ["date_desc", "date_asc"];
 let adminUsersCollapsed = adminPrefGet("ltm_admin_users_collapsed", "0") === "1";
 let adminDiariesCollapsed = adminPrefGet("ltm_admin_diaries_collapsed", "0") === "1";
@@ -672,6 +679,24 @@ function applyAdminSections() {
 }
 
 function diaryCountOf(u) { return (u && u.diaryCount) || 0; }
+/* 收信統計：由 adminDiaries 入面 recipientId == 用家 id 嘅日記計出嚟，
+   收到日期用日記嘅 deliveredDate（派送嗰日，YYYY-MM-DD）；舊資料冇 deliveredDate 就退回用用家嘅 lastReceivedDate 顯示最近一次。 */
+function receivedDiariesOf(uid) {
+  if (!uid) return [];
+  return adminDiaries.filter((d) => d.recipientId === uid).slice().sort((a, b) =>
+    String(b.deliveredDate || "").localeCompare(String(a.deliveredDate || "")) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
+}
+function receivedCountOf(uid) { return adminDiaries.filter((d) => d.recipientId === uid).length; }
+function lastReceivedStrOf(u) {
+  if (!u) return null;
+  const list = receivedDiariesOf(u.id);
+  if (list.length && list[0].deliveredDate) return list[0].deliveredDate;
+  return u.lastReceivedDate || null;
+}
+function deliveredLabel(d) {
+  if (!d || !d.recipientId) return "未派送";
+  return d.deliveredDate ? ("於 " + labelFromDateStr(d.deliveredDate) + " 收到") : "已派送（冇收到日期記錄）";
+}
 function isTreeUser(u) {
   if (!u) return false;
   if (u.treehole === false) return false;   // 管理員已收回
@@ -1836,12 +1861,22 @@ function renderAdmin() {
   if (adminUsersSort === "created_asc") sortedUsers.sort((a, b) => tsMillis(a.createdAt) - tsMillis(b.createdAt));
   else if (adminUsersSort === "count_desc") sortedUsers.sort((a, b) => (diaryCountOf(b) - diaryCountOf(a)) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
   else if (adminUsersSort === "count_asc") sortedUsers.sort((a, b) => (diaryCountOf(a) - diaryCountOf(b)) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
+  else if (adminUsersSort === "received_desc") sortedUsers.sort((a, b) => (receivedCountOf(b.id) - receivedCountOf(a.id)) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
+  else if (adminUsersSort === "received_asc") sortedUsers.sort((a, b) => (receivedCountOf(a.id) - receivedCountOf(b.id)) || (tsMillis(b.createdAt) - tsMillis(a.createdAt)));
   else sortedUsers.sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
-  $("#adminUsers").innerHTML = sortedUsers.length ? sortedUsers.map((u) =>
-    '<div class="user-row"><div class="top"><div><button class="author-link" type="button" data-admin-profile="' + u.id + '" title="查看個人檔案">' + esc(u.name || "—") + "</button>" +
+  $("#adminUsers").innerHTML = sortedUsers.length ? sortedUsers.map((u) => {
+    const recvList = receivedDiariesOf(u.id);
+    const lastRecv = lastReceivedStrOf(u);
+    const recvDatesHtml = recvList.length
+      ? '<div class="recv-dates" aria-label="收到日記日期">' + recvList.slice(0, 12).map((d) => '<span class="recv-chip">' + (d.deliveredDate ? labelFromDateStr(d.deliveredDate) : "日期未有記錄") + "</span>").join("") + (recvList.length > 12 ? '<span class="recv-chip">仲有 ' + (recvList.length - 12) + " 篇…</span>" : "") + "</div>"
+      : "";
+    return '<div class="user-row"><div class="top"><div><button class="author-link" type="button" data-admin-profile="' + u.id + '" title="查看個人檔案">' + esc(u.name || "—") + "</button>" +
     (isTreeUser(u) ? '<span class="badge-tree">熟悉的陌生人</span>' : "") +
     (u.role === "admin" ? '<span class="badge-tree">管理員</span>' : "") +
-    '<div class="meta">' + esc(u.email || "") + " · 已寫 " + diaryCountOf(u) + " 篇</div></div>" +
+    '<div class="meta">' + esc(u.email || "") + " · 已寫 " + diaryCountOf(u) + " 篇 · 已收 " + recvList.length + " 篇</div>" +
+    '<div class="recv-meta">' + (recvList.length ? ("最近收到：<b>" + (lastRecv ? labelFromDateStr(lastRecv) : "日期未有記錄") + "</b> · 撳個名入檔案睇逐篇收信紀錄") : "未收過日記") + "</div>" +
+    recvDatesHtml + "</div>" +
+
     '<span class="status ' + (u.blocked ? "blocked" : "ok") + '">' + (u.blocked ? "已封鎖" : "正常") + "</span></div>" +
     '<div class="actions">' +
     '<button class="btn small" type="button" data-admin-msg="' + u.id + '">發送訊息</button>' +
@@ -1851,8 +1886,8 @@ function renderAdmin() {
     (u.blocked
       ? '<button class="btn ghost small" type="button" data-admin-unblock="' + u.id + '">解除封鎖</button>'
       : '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
-    "</div></div>"
-  ).join("") : '<div class="empty">暫時冇用家。</div>';
+    "</div></div>";
+  }).join("") : '<div class="empty">暫時冇用家。</div>';
   renderAdminDiaries();
   renderAdminReports();
   if (adminProfileUid) renderAdminProfile();
@@ -1888,8 +1923,10 @@ function renderAdminDiaries() {
   else list.sort((a, b) => (tsMillis(b.createdAt) - tsMillis(a.createdAt)) || String(b.date || "").localeCompare(String(a.date || "")));
   $("#adminDiaries").innerHTML = list.length ? list.map((d) => {
     const a = adminUserById(d.authorId);
+    const recip = d.recipientId ? adminUserById(d.recipientId) : null;
+    const recipLabel = d.recipientId ? (" · 派俾 " + (recip ? esc(recip.name || "—") : esc(d.recipientId)) + " · " + deliveredLabel(d)) : " · 未派送";
     return '<div class="admin-diary"><div class="top"><div>' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" : "<b>—</b>") + ' <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : d.authorId) + "</span>" +
-      '<div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + (d.recipientId ? " · 已派送" : " · 未派送") + "</div></div>" +
+      '<div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + recipLabel + "</div></div>" +
       '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
       '<div class="txt">' + esc(d.text) + "</div>" +
       (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
@@ -1907,6 +1944,8 @@ function renderAdminProfile() {
   const u = adminUserById(adminProfileUid);
   if (!u) { box.innerHTML = '<div class="empty">搵唔到呢位用家。</div>'; return; }
   const mine = adminDiaries.filter((d) => d.authorId === u.id);
+  const received = receivedDiariesOf(u.id);
+  const lastRecv = lastReceivedStrOf(u);
   const avatar = u.photoURL
     ? '<img src="' + esc(u.photoURL) + '" alt="" />'
     : esc((u.name || "樹").slice(0, 1));
@@ -1922,6 +1961,8 @@ function renderAdminProfile() {
     '<div class="profile-facts">' +
     '<div class="profile-fact"><span>註冊日期</span><b>' + labelFromTs(u.createdAt) + "</b></div>" +
     '<div class="profile-fact"><span>已寫日記總數</span><b>' + diaryCountOf(u) + " 篇</b></div>" +
+    '<div class="profile-fact"><span>已收日記總數</span><b>' + received.length + " 篇</b></div>" +
+    '<div class="profile-fact"><span>最近收到日記</span><b>' + (lastRecv ? labelFromDateStr(lastRecv) : "未收過") + "</b></div>" +
     '<div class="profile-fact"><span>熟悉的陌生人狀態</span><b>' + treeStatusLabel(u) + "</b></div>" +
     '<div class="profile-fact"><span>封鎖狀態</span><b>' + (u.blocked ? "已封鎖" : "未封鎖") + "</b></div>" +
     "</div>" +
@@ -1935,14 +1976,25 @@ function renderAdminProfile() {
       : '<button class="btn danger small" type="button" data-admin-block="' + u.id + '">封鎖用家</button>') +
     "</div></div>" +
     '<h2 class="section-title">訊息紀錄</h2><div id="adminMsgHistory"></div>' +
-    '<h2 class="section-title">佢寫過嘅日記（共 ' + mine.length + " 篇）</h2>" +
-    (mine.length ? mine.map((d) =>
-      '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + (d.recipientId ? " · 已派送" : " · 未派送") + "</div>" +
+    '<h2 class="section-title">佢收過嘅日記（共 ' + received.length + " 篇）</h2>" +
+    (received.length ? received.map((d) => {
+      const author = adminUserById(d.authorId);
+      return '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem"><b style="color:var(--ink)">收到日期：' + (d.deliveredDate ? labelFromDateStr(d.deliveredDate) : "日期未有記錄") + "</b> · 作者：" + (author ? esc(author.name || "—") : esc(d.authorId || "—")) + " · 原日記日期：" + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + "</div>" +
       '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
       '<div class="txt">' + esc(d.text) + "</div>" +
       (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
-      "</div>"
-    ).join("") : '<div class="empty">呢位用家仲未寫過日記。</div>');
+      "</div>";
+    }).join("") : '<div class="empty">呢位用家仲未收過日記。</div>') +
+    '<h2 class="section-title">佢寫過嘅日記（共 ' + mine.length + " 篇）</h2>" +
+    (mine.length ? mine.map((d) => {
+      const recip2 = d.recipientId ? adminUserById(d.recipientId) : null;
+      const recipLabel2 = d.recipientId ? (" · 已派送俾 " + (recip2 ? esc(recip2.name || "—") : esc(d.recipientId)) + " · " + deliveredLabel(d)) : " · 未派送";
+      return '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + recipLabel2 + "</div>" +
+      '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
+      '<div class="txt">' + esc(d.text) + "</div>" +
+      (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
+      "</div>";
+    }).join("") : '<div class="empty">呢位用家仲未寫過日記。</div>');
   renderAdminMsgHistory();
 }
 /* 訊息紀錄：即時監聽 messages 集合入面 to == 呢位用家嘅訊息，只喺管理員後台檔案頁用。
