@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261225-0652-admin-received -->
+    <!-- listen-to-me build: 20261226-0432-waitlist-welcome -->
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -631,6 +631,8 @@ let noLetterToday = false;
 let needWriteToday = false;   // 今日未寫自己篇日記：未解鎖收信，派送唔進行，收到區顯示提示句
 let deliveryBusy = false;
 let poolBackfilled = false;
+let poolWatcherUnsub = null;   // 保送排隊期間監聽派送池嘅取消函數
+let pendingClearBusy = false;
 let selectedMood = "平靜";
 let selectedFile = null;
 let previewURL = null;
@@ -704,6 +706,37 @@ function isTreeUser(u) {
   return diaryCountOf(u) > 20;              // 寫超過 20 篇自動解鎖
 }
 const isTree = (u) => isTreeUser(u);
+/* ---------------- 新用戶歡迎訊息（以管理員／團隊名義寄出） ----------------
+   內容由管理員指定，原文照錄。
+   保安規則之下 messages 集合只有管理員可以新增訊息，所以歡迎訊息唔可以由
+   新用戶自己部機寄出：新用戶建立帳戶嗰陣只會喺檔案寫低 welcomeSent: false，
+   之後由管理員個 app 每次載入用家名單嗰陣掃描（見 sendPendingWelcomeMessages），
+   逐個幫 welcomeSent === false 嘅非管理員用戶寄出，寄出成功先標記 welcomeSent: true；
+   寄失敗就保留 false，等下次掃描再寄。舊有用戶補欄位嗰陣 welcomeSent 補成 true，唔會收到。 */
+const WELCOME_MESSAGE = "你好，\n歡迎來到呢個屬於你嘅樹洞，亦都好多謝你註冊成為我哋嘅一份子。\n喺呢個節奏咁快、周圍都咁嘈吵嘅城市入面，有時我哋想講啲微不足道嘅日常小事，或者藏喺心底好耐嘅心事，反而唔知可以同邊個講——驚煩到身邊嘅人，又驚會俾熟人貼上標籤。\n所以我哋整咗呢個日記 App，希望為你提供一個安全、舒服，而且冇壓力嘅空間。喺呢度，你唔需要修飾自己嘅情緒，唔需要驚講錯嘢。無論係今日食咗咩好嘢、突然嘅靈光一閃，定係唔想俾人知嘅脆弱與煩惱，你都可以放心咁放低喺呢度，交俾陌生人去傾聽，或者純粹留俾自己去回望。\n好多謝你嘅信任，願意將你生命中嘅片段交託喺呢個平台。我哋會繼續努力，守護呢份得來不易嘅安心感。\n祝你喺呢度，搵到一份屬於自己嘅平靜。";
+async function sendWelcomeMessage(uid) {
+  await db.collection("messages").add({ to: uid, text: WELCOME_MESSAGE, createdAt: FV.serverTimestamp() });
+  await db.collection("users").doc(uid).update({ welcomeSent: true });
+}
+/* 管理員掃描：管理員個 app 每次載入用家名單（loadAdmin）嗰陣行一次，
+   逐個檢查 welcomeSent === false 嘅非管理員用戶並寄出歡迎訊息。
+   寄出成功先將嗰位用戶嘅 welcomeSent 更新做 true（sendWelcomeMessage 內處理）；
+   寄失敗就保留 false，等下次掃描再寄，唔好因為一位寄唔到就停低成個掃描。 */
+let welcomeScanBusy = false;
+async function sendPendingWelcomeMessages() {
+  if (!isAdminMe() || welcomeScanBusy) return;
+  welcomeScanBusy = true;
+  try {
+    for (const u of adminUsers) {
+      if (!u || u.id === authUser.uid || u.role === "admin") continue;
+      if (u.welcomeSent !== false) continue;
+      try {
+        await sendWelcomeMessage(u.id);
+        u.welcomeSent = true; // 同步返本地名單，唔好喺同一次掃描重複寄
+      } catch (err) { console.error("寄出歡迎訊息俾新用戶失敗（下次掃描再試）", u.id, err); }
+    }
+  } finally { welcomeScanBusy = false; }
+}
 function sentTodayCheck() { return myDiariesArr.some((d) => d.date === todayStr()); }
 function isAdminMe() { return !!(me && me.role === "admin"); }
 
@@ -995,8 +1028,14 @@ auth.onAuthStateChanged(async (user) => {
         treehole: null,
         diaryCount: 0,
         lastReceivedDate: null,
+        welcomeSent: false,
+        pendingDeliveryDate: null,
+        pendingDeliverySince: null,
         createdAt: FV.serverTimestamp()
       });
+      // 新申請用戶：只喺檔案寫低 welcomeSent: false。
+      // 歡迎訊息要由管理員嗰邊寄先寄得通（messages 集合只有管理員可以新增），
+      // 唔好喺新用戶自己部機嘗試寄出；管理員下次載入用家名單嗰陣會掃描並補寄。
     } else {
       // 檔案已存在但缺欄位（例如管理員帳戶當初用人手建立、只得 role）：
       // 只補齊缺失欄位嘅預設值，已有欄位（尤其 role）一律唔覆寫
@@ -1009,8 +1048,14 @@ auth.onAuthStateChanged(async (user) => {
       if (data.treehole === undefined) patch.treehole = null;
       if (data.diaryCount === undefined) patch.diaryCount = 0;
       if (data.lastReceivedDate === undefined) patch.lastReceivedDate = null;
+      if (data.pendingDeliveryDate === undefined) patch.pendingDeliveryDate = null;
+      if (data.pendingDeliverySince === undefined) patch.pendingDeliverySince = null;
+      // 舊有用戶（歡迎訊息功能推出之前已經註冊）唔補寄歡迎訊息，只補標記當已處理
+      if (data.welcomeSent === undefined) patch.welcomeSent = true;
       if (data.createdAt === undefined) patch.createdAt = FV.serverTimestamp();
       if (Object.keys(patch).length) await ref.update(patch);
+      // welcomeSent === false 嘅用戶唔喺呢度自我補寄：歡迎訊息只有管理員寄得通，
+      // 由管理員載入用家名單嗰陣統一掃描補寄（見 sendPendingWelcomeMessages）。
     }
   } catch (err) { showLoginInitError("建立／讀取用家檔案失敗", err); }
   if (userUnsub) userUnsub();
@@ -1040,6 +1085,7 @@ auth.onAuthStateChanged(async (user) => {
 function teardownData() {
   dataUnsubs.forEach((u) => { try { u(); } catch (e) {} });
   dataUnsubs = []; dataStarted = false;
+  stopPoolWatcher();
   stopAdminMsgListener(); adminMsgHistory = []; adminMsgHistoryUid = null; adminMsgHistoryLoaded = false;
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   myReportsArr = []; reportedDiaryIds = new Set(); adminReports = [];
@@ -1178,6 +1224,10 @@ function startData() {
   dataUnsubs.push(db.collection("diaries").where("recipientId", "==", uid).onSnapshot((snap) => {
     receivedArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    // 今日嗰封已經到手（包括經保送排隊自己領取嗰封）：取消保送排隊，唔使再等
+    if (me && me.pendingDeliveryDate && receivedArr.some((d) => (d.deliveredDate || dateStrFromTs(d.createdAt)) === todayStr())) {
+      clearPendingDelivery();
+    }
     renderReceived(); renderDots();
     loadRepliesFor(receivedArr);
   }, (err) => showError("讀取收到的日記失敗", err)));
@@ -1267,6 +1317,55 @@ async function prepareDelivery() {
   }
   attemptDelivery();
 }
+/* ---------------- 保送排隊 ----------------
+   用家寄出今日日記嗰陣，如果嗰個時段派送池冇新日記可派，唔再就咁放棄：
+   喺佢自己帳戶記低 pendingDeliveryDate（今日）同排隊時間，之後一有新日記出現，
+   就優先保送一封俾佢，確保佢今日有收到日記嘅機會。
+   保送只靠排隊用戶自己部機行：排隊中嘅用家留喺 app 入面，會即時監聽派送池，
+   一有合適新信就用 attemptDelivery 自己領取（見 startPoolWatcher）。
+   寄出者嗰邊唔使做任何特別處理——保安規則之下普通用戶讀唔到其他用戶嘅文件、
+   亦唔可以將日記指派俾其他人，所以寄出嘅日記照舊入派送池就夠。
+   收到今日嗰封之後，排隊自動取消。 */
+async function markPendingDelivery() {
+  if (!authUser || !me) return;
+  const today = todayStr();
+  if (me.pendingDeliveryDate === today) { startPoolWatcher(); return; } // 已排隊：保留原本排隊時間，唔好推後
+  try {
+    await db.collection("users").doc(authUser.uid).update({
+      pendingDeliveryDate: today,
+      pendingDeliverySince: FV.serverTimestamp()
+    });
+    if (me) me.pendingDeliveryDate = today;
+  } catch (e) { console.error("登記保送排隊失敗", e); }
+  startPoolWatcher();
+}
+async function clearPendingDelivery() {
+  stopPoolWatcher();
+  if (!authUser || !me || !me.pendingDeliveryDate || pendingClearBusy) return;
+  pendingClearBusy = true;
+  try {
+    await db.collection("users").doc(authUser.uid).update({
+      pendingDeliveryDate: null,
+      pendingDeliverySince: null
+    });
+    if (me) { me.pendingDeliveryDate = null; me.pendingDeliverySince = null; }
+  } catch (e) { console.error("清除保送排隊失敗", e); }
+  pendingClearBusy = false;
+}
+function startPoolWatcher() {
+  if (poolWatcherUnsub || !authUser) return;
+  const uid = authUser.uid;
+  poolWatcherUnsub = db.collection("pool").onSnapshot((snap) => {
+    if (!me || me.blocked || !authUser) return;
+    if (me.lastReceivedDate === todayStr()) { stopPoolWatcher(); return; }
+    if (me.pendingDeliveryDate !== todayStr()) return;
+    const hasCandidate = snap.docs.some((d) => d.data().authorId !== uid && !blockedAuthorIds.has(d.data().authorId));
+    if (hasCandidate) attemptDelivery();
+  }, (err) => console.error("監聽派送池失敗", err));
+}
+function stopPoolWatcher() {
+  if (poolWatcherUnsub) { try { poolWatcherUnsub(); } catch (e) {} poolWatcherUnsub = null; }
+}
 async function attemptDelivery() {
   if (!me || me.blocked || deliveryBusy) return;
   if (me.lastReceivedDate === todayStr()) return;
@@ -1290,6 +1389,24 @@ async function attemptDelivery() {
     return;
   }
   needWriteToday = false;
+  // 今日嗰封可能已經由保送排隊監聽（startPoolWatcher）領取到：先核對今日係咪已經收到一封，
+  // 避免同一日派多過一封；係嘅話同步返自己嘅收信記錄同取消排隊。
+  let alreadyToday = receivedArr.some((d) => (d.deliveredDate || dateStrFromTs(d.createdAt)) === today);
+  if (!alreadyToday) {
+    try {
+      const rSnap = await db.collection("diaries").where("recipientId", "==", uid).get();
+      alreadyToday = rSnap.docs.some((d) => (d.data().deliveredDate || dateStrFromTs(d.data().createdAt)) === today);
+    } catch (e) { console.error("派送前檢查今日已收日記失敗", e); }
+  }
+  if (alreadyToday) {
+    try { await db.collection("users").doc(uid).update({ lastReceivedDate: today }); } catch (e) { console.error("同步今日收信記錄失敗", e); }
+    if (me) me.lastReceivedDate = today;
+    noLetterToday = false;
+    await clearPendingDelivery();
+    renderReceived(); renderDots();
+    deliveryBusy = false;
+    return;
+  }
   try {
     // 用派送池抽籤：pool 記錄只得作者同日期，冇日記內容
     const snap = await db.collection("pool").limit(100).get();
@@ -1322,9 +1439,13 @@ async function attemptDelivery() {
       }
     }
     if (delivered) {
+      noLetterToday = false;
+      await clearPendingDelivery();
       toast("你今日收到一封陌生人嘅日記，去「收到的日記」拆開睇啦");
     } else {
+      // 呢個時段冇新日記可派：登記保送排隊，之後一有新日記入池，自己部機嘅監聽會即刻領取一封
       noLetterToday = true; renderReceived(); renderDots();
+      await markPendingDelivery();
     }
   } catch (err) { showError("派送今日日記失敗", err); }
   deliveryBusy = false;
@@ -1482,6 +1603,8 @@ $("#sendBtn").addEventListener("click", async () => {
       date: todayStr(),
       createdAt: FV.serverTimestamp()
     });
+    // 寄出者嗰邊唔使再做保送處理：日記入咗派送池就夠，
+    // 排緊隊等收信嘅用家會由佢哋自己部機監聽派送池並領取（見 startPoolWatcher）
     if (!isAdminMe()) {
       await db.collection("users").doc(authUser.uid).update({ diaryCount: FV.increment(1) });
     }
@@ -1644,7 +1767,7 @@ function renderReceived() {
   } else if (needWriteToday) {
     box.innerHTML = '<div class="empty">寫咗今日篇日記，先會收到一封陌生人嘅日記。<br><span style="font-size:.85rem">去「寫日記」寄出今日嗰篇，之後就會即刻為你派送一封。</span></div>';
   } else if (noLetterToday) {
-    box.innerHTML = '<div class="empty">今日暫時未有新信<br><span style="font-size:.85rem">暫時冇等待派送嘅日記，遲啲或者聽日再嚟睇下。</span></div>';
+    box.innerHTML = '<div class="empty">今日暫時未有新信<br><span style="font-size:.85rem">你已經排緊隊喇：之後一有新日記出現，就會優先保送一封俾你，唔使再做啲乜，返嚟呢度就睇到。</span></div>';
   } else {
     box.innerHTML = '<div class="empty">正在為你尋找今日嘅一封信……</div>';
   }
@@ -1847,6 +1970,8 @@ async function loadAdmin() {
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
     adminLoaded = true;
     renderAdmin();
+    // 用家名單載入咗：順手掃描未收歡迎訊息嘅新用戶並由管理員呢邊寄出（寄失敗保留 false，下次再掃）
+    await sendPendingWelcomeMessages();
   } catch (err) { showError("讀取後台資料失敗", err); }
 }
 function adminUserById(id) { return adminUsers.find((u) => u.id === id); }
