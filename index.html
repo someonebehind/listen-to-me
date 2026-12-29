@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261226-0432-waitlist-welcome -->
+    <!-- listen-to-me build: 20261230-0050-admin-replies -->
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -301,6 +301,11 @@
       .recv-chip{font-size:.75rem; font-weight:700; border-radius:999px; padding:3px 10px; background:var(--amber-soft); border:1px solid var(--amber); color:var(--amber-deep)}
       .recv-meta{color:var(--muted); font-size:.82rem; margin-top:2px}
       .recv-meta b{color:var(--ink)}
+      .admin-replies{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; display:flex; flex-direction:column; gap:8px}
+      .admin-replies .rlabel{font-size:.78rem; font-weight:800; color:var(--muted)}
+      .admin-reply{background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+      .admin-reply .rmeta{font-size:.78rem; color:var(--muted); margin-bottom:3px}
+      .admin-reply .rtxt{font-family:"Noto Serif TC",serif; white-space:pre-wrap; word-break:break-word; line-height:1.8}
 
       /* ---------- modal / toast ---------- */
       .overlay{position:fixed; inset:0; background:rgba(8,18,12,.55); display:grid; place-items:center; padding:18px; z-index:60}
@@ -648,6 +653,8 @@ let adminMsgHistory = [];      // 管理員曾發俾檔案頁用家嘅訊息（m
 let adminMsgHistoryUid = null;
 let adminMsgHistoryLoaded = false;
 let adminMsgUnsub = null;
+let adminRepliesMap = {};      // 後台專用：全部回覆按 diaryId 分組（diaryId -> [reply]，最新喺先），只喺管理員後台顯示
+let adminRepliesUnsub = null;
 let myBlocksArr = [];              // 自己封鎖咗嘅作者（blocks 集合，blockerId == 自己 uid）
 let blockedAuthorIds = new Set();  // 被自己封鎖嘅作者 uid 集合，派送嗰陣要跳過
 let deletingAccount = false;       // 刪除帳戶進行中：期間鎖住彈窗，唔俾中途閂走
@@ -1087,6 +1094,7 @@ function teardownData() {
   dataUnsubs = []; dataStarted = false;
   stopPoolWatcher();
   stopAdminMsgListener(); adminMsgHistory = []; adminMsgHistoryUid = null; adminMsgHistoryLoaded = false;
+  stopAdminRepliesListener(); adminRepliesMap = {};
   myDiariesArr = []; receivedArr = []; messagesArr = []; msgMap = {};
   myReportsArr = []; reportedDiaryIds = new Set(); adminReports = [];
   myBlocksArr = []; blockedAuthorIds = new Set();
@@ -1970,11 +1978,49 @@ async function loadAdmin() {
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
     adminLoaded = true;
     renderAdmin();
+    startAdminRepliesListener();
     // 用家名單載入咗：順手掃描未收歡迎訊息嘅新用戶並由管理員呢邊寄出（寄失敗保留 false，下次再掃）
     await sendPendingWelcomeMessages();
   } catch (err) { showError("讀取後台資料失敗", err); }
 }
 function adminUserById(id) { return adminUsers.find((u) => u.id === id); }
+/* ---------------- 後台：日記回覆（純顯示） ----------------
+   管理員後台載入晒 replies 集合全部回覆，用 onSnapshot 即時監聽，按 diaryId 分組存起嚟，
+   每組最新喺先。保安規則本身已經准管理員讀晒所有 replies，呢度唔改任何規則、唔寫入任何嘢。
+   顯示嗰陣只會跟住 adminDiaries 入面存在嘅日記逐篇列出回覆，所以原日記已被刪除、
+   搵唔返嘅孤兒回覆自然唔會出現。普通用戶畫面完全唔用呢份資料。 */
+function startAdminRepliesListener() {
+  if (adminRepliesUnsub) return;
+  adminRepliesUnsub = db.collection("replies").onSnapshot((snap) => {
+    const map = {};
+    snap.docs.forEach((d) => {
+      const r = Object.assign({ id: d.id }, d.data());
+      if (!r.diaryId) return;
+      (map[r.diaryId] = map[r.diaryId] || []).push(r);
+    });
+    Object.keys(map).forEach((k) => map[k].sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt)));
+    adminRepliesMap = map;
+    const area = $("#adminArea");
+    if (adminLoaded && area && !area.classList.contains("hidden")) renderAdmin();
+  }, (err) => console.error("讀取後台回覆失敗", err));
+}
+function stopAdminRepliesListener() {
+  if (adminRepliesUnsub) { try { adminRepliesUnsub(); } catch (e) {} adminRepliesUnsub = null; }
+}
+function adminRepliesFor(diaryId) { return adminRepliesMap[diaryId] || []; }
+/* 一篇日記收到嘅回覆列表 HTML：冇回覆就回傳空字串，唔加任何空白區塊。
+   每條回覆列出全文、回覆者（㩒名跳去嗰位用家嘅後台檔案頁，同作者名跳轉一致）同回覆日期時間。 */
+function adminRepliesHTML(diaryId) {
+  const reps = adminRepliesFor(diaryId);
+  if (!reps.length) return "";
+  return '<div class="admin-replies"><div class="rlabel">收到嘅回覆（' + reps.length + "）</div>" + reps.map((r) => {
+    const from = adminUserById(r.fromId);
+    const fromLabel = from
+      ? '<button class="author-link" type="button" data-admin-profile="' + from.id + '" title="查看回覆者個人檔案">' + esc(from.name || "—") + "</button>"
+      : esc(r.fromId || "—");
+    return '<div class="admin-reply"><div class="rmeta">回覆者：' + fromLabel + " · " + labelFromTs(r.createdAt) + '</div><div class="rtxt">' + esc(r.text) + "</div></div>";
+  }).join("") + "</div>";
+}
 function renderAdmin() {
   $("#statUsers").textContent = adminUsers.length;
   $("#statDiaries").textContent = adminDiaries.length;
@@ -2050,11 +2096,14 @@ function renderAdminDiaries() {
     const a = adminUserById(d.authorId);
     const recip = d.recipientId ? adminUserById(d.recipientId) : null;
     const recipLabel = d.recipientId ? (" · 派俾 " + (recip ? esc(recip.name || "—") : esc(d.recipientId)) + " · " + deliveredLabel(d)) : " · 未派送";
+    const reps = adminRepliesFor(d.id);
+    const replyCountLabel = reps.length ? (" · 回覆 " + reps.length) : "";
     return '<div class="admin-diary"><div class="top"><div>' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" : "<b>—</b>") + ' <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : d.authorId) + "</span>" +
-      '<div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + recipLabel + "</div></div>" +
+      '<div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + recipLabel + replyCountLabel + "</div></div>" +
       '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
       '<div class="txt">' + esc(d.text) + "</div>" +
       (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
+      adminRepliesHTML(d.id) +
       "</div>";
   }).join("") : '<div class="empty">冇符合條件嘅日記。</div>';
 }
@@ -2114,10 +2163,13 @@ function renderAdminProfile() {
     (mine.length ? mine.map((d) => {
       const recip2 = d.recipientId ? adminUserById(d.recipientId) : null;
       const recipLabel2 = d.recipientId ? (" · 已派送俾 " + (recip2 ? esc(recip2.name || "—") : esc(d.recipientId)) + " · " + deliveredLabel(d)) : " · 未派送";
-      return '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + recipLabel2 + "</div>" +
+      const reps2 = adminRepliesFor(d.id);
+      const replyCountLabel2 = reps2.length ? (" · 回覆 " + reps2.length) : "";
+      return '<div class="admin-diary"><div class="top"><div style="color:var(--muted);font-size:.82rem">' + labelFromDateStr(d.date) + " · 心情：" + esc(d.mood || "平靜") + recipLabel2 + replyCountLabel2 + "</div>" +
       '<button class="btn danger small" type="button" data-admin-del="' + d.id + '">永久刪除</button></div>' +
       '<div class="txt">' + esc(d.text) + "</div>" +
       (d.imageUrl ? '<img src="' + esc(d.imageUrl) + '" alt="日記附圖" />' : "") +
+      adminRepliesHTML(d.id) +
       "</div>";
     }).join("") : '<div class="empty">呢位用家仲未寫過日記。</div>');
   renderAdminMsgHistory();
