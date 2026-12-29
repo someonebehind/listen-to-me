@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261230-0050-admin-replies -->
+    <!-- listen-to-me build: 20261230-0130-future-postoffice -->
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -307,6 +307,46 @@
       .admin-reply .rmeta{font-size:.78rem; color:var(--muted); margin-bottom:3px}
       .admin-reply .rtxt{font-family:"Noto Serif TC",serif; white-space:pre-wrap; word-break:break-word; line-height:1.8}
 
+      /* ---------- 未來郵局 ---------- */
+      .future-entry{
+        width:100%; display:flex; align-items:center; gap:14px; text-align:left; position:relative;
+        background:var(--surface); border:1.5px solid var(--amber); border-radius:var(--radius);
+        padding:16px 18px; margin:16px 0 0; box-shadow:var(--shadow); color:var(--ink);
+      }
+      .future-entry:hover{border-color:var(--amber-deep)}
+      .future-entry .fe-icon{width:48px; height:48px; flex:none; border-radius:50%; background:var(--amber-soft); display:grid; place-items:center; color:var(--amber-deep)}
+      .future-entry .fe-text{flex:1; min-width:0}
+      .future-entry .fe-text b{font-family:"Noto Serif TC",serif; font-size:1.15rem; display:block}
+      .future-entry .fe-text span{color:var(--muted); font-size:.85rem; display:block; line-height:1.5}
+      .future-entry .fe-arrow{color:var(--amber-deep); flex:none}
+      .future-entry .dot{position:absolute; top:12px; right:14px; width:9px; height:9px; border-radius:50%; background:var(--amber); border:2px solid var(--surface)}
+      .prop-task-label{display:block; font-weight:800; font-size:.9rem; margin:14px 0 6px}
+      .prop-task-input{width:100%; min-height:52px; resize:vertical; border:1.5px solid var(--line); border-radius:12px; background:var(--paper); padding:12px 14px; font-family:"Noto Serif TC",serif; font-size:1rem; line-height:1.7}
+      .prop-task-input:focus{outline:2px solid var(--brand); outline-offset:1px; border-color:transparent}
+      .prop-item{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow)}
+      .prop-item + .prop-item{margin-top:12px}
+      .prop-head{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; font-size:.82rem; color:var(--muted); margin-bottom:8px}
+      .prop-status{font-size:.75rem; font-weight:800; border-radius:999px; padding:2px 10px; background:var(--surface2); border:1px solid var(--line); color:var(--muted)}
+      .prop-status.doing{background:var(--amber-soft); color:var(--amber-deep); border-color:var(--amber)}
+      .prop-status.done{background:#e3f2e8; color:var(--ok); border-color:#bfe0cd}
+      @media (prefers-color-scheme: dark){ .prop-status.done{background:#173325; border-color:#2c5c40} }
+      .prop-tasks{margin:0; padding-left:1.3em; font-family:"Noto Serif TC",serif; line-height:1.9}
+      .prop-rec{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px}
+      .prop-rec-task{font-weight:700; font-size:.92rem}
+      .prop-rec img{width:100%; max-height:280px; object-fit:cover; border-radius:12px; margin-top:8px}
+      .prop-rec-feeling{font-family:"Noto Serif TC",serif; white-space:pre-wrap; word-break:break-word; line-height:1.85; margin-top:8px; background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+      .prop-rec-nophoto{color:var(--muted); font-size:.85rem; margin-top:6px}
+      .prop-task-block{border:1px solid var(--line); border-radius:14px; padding:14px; background:var(--surface2); margin-top:12px}
+      .prop-task-block .pt-head{display:flex; gap:10px; align-items:flex-start}
+      .prop-task-num{width:26px; height:26px; flex:none; border-radius:50%; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:900; font-size:.85rem}
+      .prop-task-block .pt-text{font-family:"Noto Serif TC",serif; font-size:1rem; line-height:1.8; padding-top:2px; word-break:break-word}
+      .prop-photo-zone{margin-top:12px}
+      .prop-photo-zone img{width:100%; max-height:280px; object-fit:cover; border-radius:12px}
+      .prop-photo-empty{border:1.5px dashed var(--line); border-radius:12px; padding:18px; text-align:center; color:var(--muted); font-size:.88rem; background:var(--surface)}
+      .prop-feeling{width:100%; min-height:70px; border:1.5px solid var(--line); border-radius:12px; background:var(--surface); padding:11px 12px; resize:vertical; margin-top:10px; font-family:"Noto Serif TC",serif; line-height:1.8}
+      .prop-feeling:focus{outline:2px solid var(--brand); outline-offset:1px; border-color:transparent}
+      .prop-save-status{font-size:.8rem; color:var(--muted); min-height:1.2em; margin-top:10px; text-align:right}
+
       /* ---------- modal / toast ---------- */
       .overlay{position:fixed; inset:0; background:rgba(8,18,12,.55); display:grid; place-items:center; padding:18px; z-index:60}
       .modal{background:var(--surface); border-radius:20px; padding:24px; width:100%; max-width:440px; box-shadow:var(--shadow); max-height:88vh; overflow:auto}
@@ -399,6 +439,13 @@
         </div>
 
         <div id="userArea">
+          <button class="future-entry" id="futureEntryBtn" type="button">
+            <span class="fe-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+            <span class="fe-text"><b>未來郵局</b><span>預言一位陌生人聽日要做嘅三件小事，或者完成一份嚟自陌生人嘅預言。</span></span>
+            <span class="fe-arrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+            <span class="dot hidden" id="futureDot"></span>
+          </button>
+
           <nav class="tabs" id="tabs">
             <button class="tab active" data-tab="write" type="button">寫日記</button>
             <button class="tab" data-tab="received" type="button">收到的日記<span class="dot hidden" id="recvDot"></span></button>
@@ -498,6 +545,34 @@
           <section id="tab-messages" class="hidden">
             <div id="msgList"></div>
           </section>
+
+          <!-- FUTURE POST OFFICE -->
+          <section id="futureView" class="hidden">
+            <div class="toolbar" style="margin-top:16px">
+              <button class="btn ghost" id="futureBackBtn" type="button">← 返回主畫面</button>
+            </div>
+            <h2 class="section-title" style="margin-top:2px">未來郵局</h2>
+            <p style="color:var(--muted); font-size:.92rem; margin:0 0 14px">寫低三件想一位陌生人聽日做嘅小事，寄去俾佢；你亦會收到一份嚟自陌生人嘅預言，完成之後影相記錄低，紀錄會寄返俾對方睇。</p>
+            <div id="futureActive"></div>
+            <div class="card" id="prophecyComposeCard">
+              <h2>寫一份預言</h2>
+              <p class="sub">寫三件「明天要做嘅事」，寄俾一位隨機陌生人。三格都要填，先寄得出。</p>
+              <label class="prop-task-label" for="propTask1">第一件事</label>
+              <textarea class="prop-task-input" id="propTask1" rows="2" placeholder="例如：買一支某個牌子嘅飲品"></textarea>
+              <label class="prop-task-label" for="propTask2">第二件事</label>
+              <textarea class="prop-task-input" id="propTask2" rows="2" placeholder="例如：坐低休息 5 分鐘，咩都唔好諗"></textarea>
+              <label class="prop-task-label" for="propTask3">第三件事</label>
+              <textarea class="prop-task-input" id="propTask3" rows="2" placeholder="例如：去睇吓海"></textarea>
+              <button class="send-btn" id="propSendBtn" type="button">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                寄出預言俾一位陌生人
+              </button>
+            </div>
+            <h2 class="section-title">我寫過嘅預言</h2>
+            <div id="myPropheciesList"></div>
+            <h2 class="section-title">我完成過嘅預言</h2>
+            <div id="myCompletedProphecies"></div>
+          </section>
         </div>
 
         <!-- ADMIN -->
@@ -558,6 +633,11 @@
             <h2 class="section-title">檢舉</h2>
           </div>
           <div id="adminReports"></div>
+
+          <div class="admin-head">
+            <h2 class="section-title">未來郵局</h2>
+          </div>
+          <div id="adminProphecies"></div>
           </div><!-- /adminMain -->
 
         </div>
@@ -655,6 +735,15 @@ let adminMsgHistoryLoaded = false;
 let adminMsgUnsub = null;
 let adminRepliesMap = {};      // 後台專用：全部回覆按 diaryId 分組（diaryId -> [reply]，最新喺先），只喺管理員後台顯示
 let adminRepliesUnsub = null;
+let currentTabName = "write";  // 而家顯示緊嘅分頁名，未來郵局返回嗰陣返去呢一頁
+let myPropheciesArr = [];      // 自己寫過嘅預言（prophecies，authorId == 自己），最新喺先
+let receivedPropheciesArr = [];// 派咗俾自己嘅預言（prophecies，recipientId == 自己），最新喺先
+let activeProphecy = null;     // 進行中嗰份預言（recipientId == 自己 且 status == 'claimed'）
+let propRecords = null;        // 進行中預言嘅本地紀錄：長度 3 嘅陣列，每格 {photo, feeling}；任何改動 debounce 自動儲存返文件
+let propSaveTimer = null;      // 紀錄自動儲存嘅 debounce 計時器
+let propClaimBusy = false;     // 領取預言進行中，避免重複領取
+let renderedProphecyId = null; // 已渲染嘅進行中預言 id：自己儲存觸發嘅 snapshot 唔好覆寫緊輸入中嘅內容
+let adminProphecies = [];      // 後台專用：全部預言（prophecies 集合），只喺管理員後台顯示
 let myBlocksArr = [];              // 自己封鎖咗嘅作者（blocks 集合，blockerId == 自己 uid）
 let blockedAuthorIds = new Set();  // 被自己封鎖嘅作者 uid 集合，派送嗰陣要跳過
 let deletingAccount = false;       // 刪除帳戶進行中：期間鎖住彈窗，唔俾中途閂走
@@ -1101,6 +1190,8 @@ function teardownData() {
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
   openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; needWriteToday = false; adminLoaded = false; poolBackfilled = false;
+  myPropheciesArr = []; receivedPropheciesArr = []; activeProphecy = null; propRecords = null; renderedProphecyId = null; adminProphecies = [];
+  if (propSaveTimer) { clearTimeout(propSaveTimer); propSaveTimer = null; }
 }
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
 $("#logoutBtn").addEventListener("click", logout);
@@ -1271,6 +1362,19 @@ function startData() {
     blockedAuthorIds = new Set(myBlocksArr.map((b) => b.blockedId).filter(Boolean));
     renderBlocks(); renderReceived();
   }, (err) => showError("讀取封鎖名單失敗", err)));
+  dataUnsubs.push(db.collection("prophecies").where("authorId", "==", uid).onSnapshot((snap) => {
+    myPropheciesArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    renderFuture();
+  }, (err) => showError("讀取我寫過的預言失敗", err)));
+  dataUnsubs.push(db.collection("prophecies").where("recipientId", "==", uid).onSnapshot((snap) => {
+    receivedPropheciesArr = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    syncActiveProphecy();
+    renderFuture();
+  }, (err) => showError("讀取收到的預言失敗", err)));
+  // 登入嗰陣嘗試領取一份預言（唔受寫日記／每日一封規則影響）
+  claimProphecyIfNeeded();
 }
 
 function findDiaryById(id) {
@@ -1462,6 +1566,9 @@ async function attemptDelivery() {
 /* ---------------- tabs ---------------- */
 $$("#tabs .tab").forEach((tab) => tab.addEventListener("click", () => switchTab(tab.getAttribute("data-tab"))));
 function switchTab(name) {
+  currentTabName = name;
+  $("#futureView").classList.add("hidden");
+  $("#tabs").classList.remove("hidden");
   $$("#tabs .tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === name));
   ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.toggle("hidden", n !== name));
   if (name === "messages") {
@@ -1485,6 +1592,20 @@ function renderDots() {
   const hasNewMsg = messagesArr.some((m) => !msgSeenSet.has(m.id));
   $("#msgDot").classList.toggle("hidden", !hasNewMsg);
 }
+
+/* ---------------- 未來郵局：畫面切換 ----------------
+   未來郵局係獨立畫面，唔混入現有分頁：㩒主畫面個獨立掣入去，㩒返回掣返去原本嗰頁。 */
+function openFuture() {
+  $("#tabs").classList.add("hidden");
+  ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.add("hidden"));
+  $("#futureView").classList.remove("hidden");
+  renderFuture();
+  // 入嚟未來郵局嗰陣，如果冇進行中嘅預言就嘗試領取一份
+  claimProphecyIfNeeded();
+  window.scrollTo({ top: 0 });
+}
+$("#futureEntryBtn").addEventListener("click", openFuture);
+$("#futureBackBtn").addEventListener("click", () => { switchTab(currentTabName); window.scrollTo({ top: 0 }); });
 
 /* ---------------- 內容檢查（敏感字過濾） ----------------
    只喺寄出嗰一刻、喺用家自己部機上面做檢查，內文同命中結果唔會傳去任何新地方。
@@ -1556,12 +1677,14 @@ function loadImageFromFile(file) {
     img.src = url;
   });
 }
-async function compressImageToDataURL(file) {
+async function compressImageToDataURL(file, opts) {
+  const o = opts || {};
+  const limit = o.limit || IMAGE_DATA_URL_LIMIT;
   const img = await loadImageFromFile(file);
   const srcW = img.naturalWidth || img.width;
   const srcH = img.naturalHeight || img.height;
   if (!srcW || !srcH) throw new Error("讀取唔到圖片尺寸，請揀過另一張。");
-  let maxDim = 800;
+  let maxDim = o.maxDim || 800;
   let quality = 0.7;
   let dataUrl = null;
   for (let attempt = 0; attempt < 10; attempt++) {
@@ -1574,7 +1697,7 @@ async function compressImageToDataURL(file) {
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); // JPEG 冇透明通道，填白底
     ctx.drawImage(img, 0, 0, w, h);
     dataUrl = canvas.toDataURL("image/jpeg", quality);
-    if (dataUrl.length <= IMAGE_DATA_URL_LIMIT) return dataUrl;
+    if (dataUrl.length <= limit) return dataUrl;
     // 太大：先逐步降低 quality，去到下限之後再縮細尺寸重壓
     if (quality > 0.45) quality = Math.max(0.4, quality - 0.15);
     else { maxDim = Math.round(maxDim * 0.75); quality = 0.7; }
@@ -1820,7 +1943,7 @@ function renderBlocks() {
 function renderAll() {
   if (!me) return;
   renderTop(); renderProgress(); renderComposeState();
-  renderReceived(); renderMine(); renderMessages(); renderRepliesHistory(); renderBlocks(); renderDots();
+  renderReceived(); renderMine(); renderMessages(); renderRepliesHistory(); renderBlocks(); renderDots(); renderFuture();
 }
 
 /* ---------------- delegated clicks: letters / replies ---------------- */
@@ -1930,6 +2053,278 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------------- 未來郵局：核心邏輯 ---------------- */
+function prophecyStatusLabel(p) {
+  if (!p) return "";
+  if (p.status === "completed") return "已完成";
+  if (p.status === "claimed") return "進行中";
+  return "等待陌生人領取";
+}
+/* 文件入面嘅 records 整理成固定形狀：長度 3，每格 {photo: dataURL 或 null, feeling: 字串} */
+function normalizePropRecords(rec) {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const r = Array.isArray(rec) ? rec[i] : null;
+    out.push({
+      photo: r && typeof r.photo === "string" ? r.photo : null,
+      feeling: r && typeof r.feeling === "string" ? r.feeling : ""
+    });
+  }
+  return out;
+}
+/* 由「派咗俾自己」嘅監聽結果同步進行中嗰份預言。
+   同一份預言唔會用文件版本覆寫本地 propRecords：本地先係編輯中嘅準，
+   咁自己自動儲存觸發嘅 snapshot 就唔會打斷輸入中嘅感受文字。 */
+function syncActiveProphecy() {
+  const found = receivedPropheciesArr.find((p) => p.status === "claimed") || null;
+  if (!found) {
+    if (activeProphecy) { activeProphecy = null; propRecords = null; renderedProphecyId = null; }
+    return;
+  }
+  if (!activeProphecy || activeProphecy.id !== found.id) {
+    activeProphecy = found;
+    propRecords = normalizePropRecords(found.records);
+    renderedProphecyId = null;
+  } else {
+    activeProphecy = found;
+  }
+}
+/* 領取預言：唔受「寫咗日記先」同「每日一封日記」規則影響。
+   自己冇進行中嘅預言嗰陣，去 prophecyPool 隨機抽一份唔係自己寫嘅，
+   用 transaction 領取（只改 recipientId、deliveredDate、status 三個欄位，並刪除池紀錄）。
+   一次只持有一份進行中嘅預言。失敗靜靜記低，唔阻登入。 */
+async function claimProphecyIfNeeded() {
+  if (!authUser || !me || me.blocked || propClaimBusy) return;
+  if (activeProphecy) return;
+  if (receivedPropheciesArr.some((p) => p.status === "claimed")) return;
+  propClaimBusy = true;
+  const uid = authUser.uid;
+  const today = todayStr();
+  try {
+    // 再查多次 server，肯定自己冇進行中嘅預言先好領取
+    const mineSnap = await db.collection("prophecies").where("recipientId", "==", uid).get();
+    if (mineSnap.docs.some((d) => d.data().status === "claimed")) { propClaimBusy = false; return; }
+    const snap = await db.collection("prophecyPool").limit(100).get();
+    const candidates = snap.docs.filter((d) => d.data().authorId !== uid);
+    // 隨機洗牌
+    for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = candidates[i]; candidates[i] = candidates[j]; candidates[j] = t; }
+    for (const poolDoc of candidates) {
+      const pRef = db.collection("prophecies").doc(poolDoc.id);
+      try {
+        await db.runTransaction(async (tx) => {
+          tx.update(pRef, { recipientId: uid, deliveredDate: today, status: "claimed" });
+          tx.delete(poolDoc.ref);
+        });
+        toast("未來郵局：你收到一份嚟自陌生人嘅預言");
+        break;
+      } catch (e) {
+        // 領取失敗（例如俾人搶先）：刪走嗰條池紀錄再試下一份
+        try { await poolDoc.ref.delete(); } catch (e2) { console.error("刪除失效預言池記錄失敗", e2); }
+        continue;
+      }
+    }
+  } catch (err) { console.error("領取預言失敗", err); }
+  propClaimBusy = false;
+}
+/* ---------------- 做紀錄＋自動暫存 ----------------
+   任何改動（加相、刪相、打字）都 debounce 約 800ms 之後自動儲存去文件嘅 records 欄位，
+   重開 app／刷新之後由文件原封不動載入返，唔使一下子寫晒。 */
+function setPropSaveStatus(txt) { const el = $("#propSaveStatus"); if (el) el.textContent = txt; }
+function schedulePropSave() {
+  if (!activeProphecy || !propRecords) return;
+  setPropSaveStatus("儲存中…");
+  if (propSaveTimer) clearTimeout(propSaveTimer);
+  propSaveTimer = setTimeout(savePropRecordsNow, 800);
+}
+async function savePropRecordsNow() {
+  if (propSaveTimer) { clearTimeout(propSaveTimer); propSaveTimer = null; }
+  if (!activeProphecy || !propRecords) return;
+  const id = activeProphecy.id;
+  const payload = propRecords.map((r) => ({ photo: r.photo || null, feeling: r.feeling || "" }));
+  try {
+    await db.collection("prophecies").doc(id).update({ records: payload });
+    if (activeProphecy && activeProphecy.id === id) setPropSaveStatus("已自動儲存");
+  } catch (err) { showError("自動儲存預言紀錄失敗", err); setPropSaveStatus(""); }
+}
+/* 一份預言嘅完成紀錄 HTML：逐件任務列出相片＋感受全文（作者睇已完成預言、收件人睇返自己完成紀錄、後台查閱共用） */
+function prophecyRecordsHTML(p) {
+  const tasks = (p && p.tasks) || [];
+  const recs = p && Array.isArray(p.records) ? p.records : [];
+  if (!recs.length) return "";
+  return tasks.map((t, i) => {
+    const r = recs[i] || {};
+    return '<div class="prop-rec"><div class="prop-rec-task">' + (i + 1) + "．" + esc(t) + "</div>" +
+      (r.photo ? '<img src="' + esc(r.photo) + '" alt="完成紀錄相片" />' : '<div class="prop-rec-nophoto">（未有相片）</div>') +
+      (r.feeling ? '<div class="prop-rec-feeling">' + esc(r.feeling) + "</div>" : "") + "</div>";
+  }).join("");
+}
+function propPhotoZoneHTML(i) {
+  const r = propRecords ? propRecords[i] : null;
+  if (r && r.photo) return '<img src="' + esc(r.photo) + '" alt="第 ' + (i + 1) + ' 件任務嘅完成相片" />';
+  return '<div class="prop-photo-empty">仲未影相</div>';
+}
+function propTaskBlockInnerHTML(p, i) {
+  const r = propRecords[i];
+  return '<div class="pt-head"><span class="prop-task-num">' + (i + 1) + '</span><div class="pt-text">' + esc(p.tasks[i]) + "</div></div>" +
+    '<div class="prop-photo-zone" id="propPhoto-' + i + '">' + propPhotoZoneHTML(i) + "</div>" +
+    '<div class="attach-row">' +
+    '<label class="attach-btn" for="propFile-' + i + '">' +
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>' +
+    "影相／揀相</label>" +
+    '<input type="file" id="propFile-' + i + '" accept="image/*" class="hidden" data-prop-file="' + i + '" />' +
+    (r.photo ? '<button class="btn ghost small" type="button" data-prop-photo-remove="' + i + '">移除相片</button>' : "") +
+    "</div>" +
+    '<textarea class="prop-feeling" data-prop-feeling="' + i + '" placeholder="做完之後有咩感受？（可以慢慢寫，會自動儲存）">' + esc(r.feeling) + "</textarea>";
+}
+function refreshPropTaskBlock(i) {
+  const block = $("#propTaskBlock-" + i);
+  if (block && activeProphecy && propRecords) block.innerHTML = propTaskBlockInnerHTML(activeProphecy, i);
+}
+function updatePropCompleteBtn() {
+  const btn = $("#propCompleteBtn");
+  if (!btn) return;
+  btn.disabled = !(propRecords && propRecords.every((r) => !!r.photo));
+}
+function renderFutureActive() {
+  const box = $("#futureActive");
+  if (!box) return;
+  if (!activeProphecy || !propRecords) {
+    renderedProphecyId = null;
+    box.innerHTML = '<div class="empty" style="margin-bottom:16px">暫時未有嚟自陌生人嘅預言。<br><span style="font-size:.85rem">有新預言嗰陣會自動派俾你，唔使做啲乜，返嚟呢度就睇到。</span></div>';
+    return;
+  }
+  // 同一份預言已經渲染好：唔好重畫，費事覆寫緊輸入中嘅感受；只更新完成掣狀態
+  if (renderedProphecyId === activeProphecy.id) { updatePropCompleteBtn(); return; }
+  renderedProphecyId = activeProphecy.id;
+  const p = activeProphecy;
+  box.innerHTML = '<div class="card" style="margin-bottom:16px"><h2>一份嚟自陌生人嘅預言</h2>' +
+    '<p class="sub">做齊呢三件事，每件影張相記錄低，再寫低做完嘅感受。寫到一半唔使驚：紀錄會自動儲存，隨時返嚟繼續。</p>' +
+    (p.tasks || []).map((t, i) => '<div class="prop-task-block" id="propTaskBlock-' + i + '">' + propTaskBlockInnerHTML(p, i) + "</div>").join("") +
+    '<div class="prop-save-status" id="propSaveStatus"></div>' +
+    '<button class="send-btn" id="propCompleteBtn" type="button" disabled>完成預言</button>' +
+    '<p class="sub" style="margin:8px 0 0">三件任務都影咗相，先可以撳「完成預言」；完成之後，你嘅紀錄會寄返俾寫預言嗰位陌生人睇。</p></div>';
+  updatePropCompleteBtn();
+}
+function renderFuture() {
+  if (!me) return;
+  const dot = $("#futureDot");
+  if (dot) dot.classList.toggle("hidden", !activeProphecy);
+  renderFutureActive();
+  const mineBox = $("#myPropheciesList");
+  if (mineBox) {
+    mineBox.innerHTML = myPropheciesArr.length ? myPropheciesArr.map((p) => {
+      const done = p.status === "completed";
+      return '<article class="prop-item"><div class="prop-head"><span>' + labelFromTs(p.createdAt) + '</span>' +
+        '<span class="prop-status ' + (done ? "done" : (p.status === "claimed" ? "doing" : "")) + '">' + prophecyStatusLabel(p) + "</span></div>" +
+        (done
+          ? prophecyRecordsHTML(p)
+          : '<ol class="prop-tasks">' + (p.tasks || []).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>") +
+        "</article>";
+    }).join("") : '<div class="empty">你仲未寫過預言。喺上面寫低三件小事，寄俾一位陌生人啦。</div>';
+  }
+  const compBox = $("#myCompletedProphecies");
+  if (compBox) {
+    const doneList = receivedPropheciesArr.filter((p) => p.status === "completed");
+    compBox.innerHTML = doneList.length ? doneList.map((p) =>
+      '<article class="prop-item"><div class="prop-head"><span>完成日期：' + labelFromTs(p.completedAt) + '</span><span class="prop-status done">已完成</span></div>' +
+      prophecyRecordsHTML(p) + "</article>"
+    ).join("") : '<div class="empty">你仲未完成過任何預言。</div>';
+  }
+}
+/* 寫預言：三格都要填，每格行 checkContent 敏感詞過濾；寄出時建立 prophecies 文件（啱啱好八個欄位）
+   同 prophecyPool 池紀錄（同一個文件 id，同日記派送池同一做法） */
+$("#propSendBtn").addEventListener("click", async () => {
+  if (!me || me.blocked || !authUser) return;
+  const tasks = [$("#propTask1").value.trim(), $("#propTask2").value.trim(), $("#propTask3").value.trim()];
+  if (tasks.some((t) => !t)) { toast("三格都要填寫，先寄得出預言。"); return; }
+  for (const t of tasks) {
+    const hit = checkContent(t);
+    if (hit) { showContentWarning(hit, "預言"); return; }
+  }
+  const btn = $("#propSendBtn"); btn.disabled = true;
+  try {
+    const ref = await db.collection("prophecies").add({
+      authorId: authUser.uid,
+      tasks: tasks,
+      recipientId: null,
+      status: "open",
+      records: null,
+      createdAt: FV.serverTimestamp(),
+      deliveredDate: null,
+      completedAt: null
+    });
+    await db.collection("prophecyPool").doc(ref.id).set({
+      authorId: authUser.uid,
+      date: todayStr(),
+      createdAt: FV.serverTimestamp()
+    });
+    $("#propTask1").value = ""; $("#propTask2").value = ""; $("#propTask3").value = "";
+    toast("預言已寄出，會去到一位陌生人手上");
+  } catch (err) { showError("寄出預言失敗", err); }
+  btn.disabled = false;
+});
+/* 完成預言：三件任務都有相先㩒得；只改 records、status、completedAt 三個欄位 */
+async function completeProphecy() {
+  if (!activeProphecy || !propRecords) return;
+  if (!propRecords.every((r) => !!r.photo)) { toast("三件任務都要影咗相，先可以完成預言。"); return; }
+  if (propSaveTimer) { clearTimeout(propSaveTimer); propSaveTimer = null; }
+  const btn = $("#propCompleteBtn"); if (btn) btn.disabled = true;
+  const id = activeProphecy.id;
+  const payload = propRecords.map((r) => ({ photo: r.photo || null, feeling: r.feeling || "" }));
+  try {
+    await db.collection("prophecies").doc(id).update({
+      records: payload,
+      status: "completed",
+      completedAt: FV.serverTimestamp()
+    });
+    toast("預言完成喇！你嘅紀錄會寄返俾寫預言嗰位陌生人睇。", true);
+    // 完成咗就可以再領下一份
+    claimProphecyIfNeeded();
+  } catch (err) { showError("完成預言失敗", err); if (btn) btn.disabled = false; }
+}
+/* 紀錄編輯：揀相（即時壓縮：最長邊 ≤640、JPEG、data URL 約 200KB 上限） */
+document.addEventListener("change", async (e) => {
+  const fi = e.target && e.target.closest ? e.target.closest("[data-prop-file]") : null;
+  if (!fi) return;
+  const idx = Number(fi.getAttribute("data-prop-file"));
+  const f = fi.files && fi.files[0];
+  fi.value = "";
+  if (!f || !activeProphecy || !propRecords) return;
+  if (!f.type || f.type.indexOf("image/") !== 0) { toast("只可以附加圖片檔案。"); return; }
+  if (f.size > 8 * 1024 * 1024) { toast("圖片太大，上限約 8MB，請揀過另一張。"); return; }
+  try {
+    const dataUrl = await compressImageToDataURL(f, { maxDim: 640, limit: 200 * 1024 });
+    propRecords[idx].photo = dataUrl;
+    refreshPropTaskBlock(idx);
+    updatePropCompleteBtn();
+    schedulePropSave();
+  } catch (err) { showError("處理相片失敗", err); }
+});
+/* 紀錄編輯：打字即更新本地紀錄並安排自動儲存（唔重畫畫面，唔打斷輸入） */
+document.addEventListener("input", (e) => {
+  const ta = e.target && e.target.closest ? e.target.closest("[data-prop-feeling]") : null;
+  if (!ta || !propRecords) return;
+  const idx = Number(ta.getAttribute("data-prop-feeling"));
+  if (!propRecords[idx]) return;
+  propRecords[idx].feeling = ta.value;
+  schedulePropSave();
+});
+document.addEventListener("click", async (e) => {
+  const rm = e.target.closest("[data-prop-photo-remove]");
+  if (rm) {
+    const idx = Number(rm.getAttribute("data-prop-photo-remove"));
+    if (propRecords && propRecords[idx]) {
+      propRecords[idx].photo = null;
+      refreshPropTaskBlock(idx);
+      updatePropCompleteBtn();
+      schedulePropSave();
+    }
+    return;
+  }
+  const cp = e.target.closest("#propCompleteBtn");
+  if (cp) { completeProphecy(); return; }
+});
+
 /* ---------------- admin ---------------- */
 $("#adminBtn").addEventListener("click", async () => {
   if (!me || me.role !== "admin") return;
@@ -1970,11 +2365,13 @@ $("#adminDiariesSort").addEventListener("change", (e) => {
 
 async function loadAdmin() {
   try {
-    const [uSnap, dSnap, rSnap] = await Promise.all([db.collection("users").get(), db.collection("diaries").get(), db.collection("reports").get()]);
+    const [uSnap, dSnap, rSnap, pSnap] = await Promise.all([db.collection("users").get(), db.collection("diaries").get(), db.collection("reports").get(), db.collection("prophecies").get()]);
     adminUsers = uSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
     adminDiaries = dSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
     adminReports = rSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+      .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+    adminProphecies = pSnap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
       .sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
     adminLoaded = true;
     renderAdmin();
@@ -2061,7 +2458,24 @@ function renderAdmin() {
   }).join("") : '<div class="empty">暫時冇用家。</div>';
   renderAdminDiaries();
   renderAdminReports();
+  renderAdminProphecies();
   if (adminProfileUid) renderAdminProfile();
+}
+/* 後台「未來郵局」：列出全部預言——作者（㩒名跳檔案頁）、狀態、三件任務，
+   有紀錄就顯示埋相片同感受，附刪除掣。普通用戶見唔到呢區。 */
+function renderAdminProphecies() {
+  const box = $("#adminProphecies");
+  if (!box) return;
+  const list = adminProphecies.slice().sort((a, b) => tsMillis(b.createdAt) - tsMillis(a.createdAt));
+  box.innerHTML = list.length ? list.map((p) => {
+    const a = adminUserById(p.authorId);
+    return '<div class="admin-diary"><div class="top"><div>' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" : "<b>—</b>") + ' <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : p.authorId) + "</span>" +
+      '<div style="color:var(--muted);font-size:.82rem">' + labelFromTs(p.createdAt) + " · 狀態：" + prophecyStatusLabel(p) + "</div></div>" +
+      '<button class="btn danger small" type="button" data-admin-prop-del="' + p.id + '">刪除</button></div>' +
+      '<ol class="prop-tasks">' + (p.tasks || []).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>" +
+      prophecyRecordsHTML(p) +
+      "</div>";
+  }).join("") : '<div class="empty">暫時冇預言。</div>';
 }
 function renderAdminReports() {
   const box = $("#adminReports");
@@ -2330,6 +2744,28 @@ document.addEventListener("click", async (e) => {
       adminDiaries = adminDiaries.filter((x) => x.id !== id);
       closeModal(); renderAdmin(); toast("日記已永久刪除");
     } catch (err) { showError("刪除日記失敗", err); adc.disabled = false; }
+    return;
+  }
+  const apd = e.target.closest("[data-admin-prop-del]");
+  if (apd) {
+    const p = adminProphecies.find((x) => x.id === apd.getAttribute("data-admin-prop-del"));
+    if (!p) return;
+    const a = adminUserById(p.authorId);
+    openModal("<h3>刪除呢份預言？</h3><p>作者：" + esc(a ? (a.name || "—") : "—") + " · " + labelFromTs(p.createdAt) + "<br>刪除之後冇得復原，預言池入面嘅記錄亦會一併清除。</p>" +
+      '<div class="row"><button class="btn ghost" type="button" data-close>取消</button>' +
+      '<button class="btn danger" type="button" data-admin-prop-del-confirm="' + p.id + '">刪除</button></div>');
+    return;
+  }
+  const apdc = e.target.closest("[data-admin-prop-del-confirm]");
+  if (apdc) {
+    const id = apdc.getAttribute("data-admin-prop-del-confirm");
+    apdc.disabled = true;
+    try {
+      await db.collection("prophecies").doc(id).delete();
+      try { await db.collection("prophecyPool").doc(id).delete(); } catch (e2) { console.error("刪除預言池記錄失敗", e2); }
+      adminProphecies = adminProphecies.filter((x) => x.id !== id);
+      closeModal(); renderAdminProphecies(); toast("預言已刪除");
+    } catch (err) { showError("刪除預言失敗", err); apdc.disabled = false; }
     return;
   }
 });
