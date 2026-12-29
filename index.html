@@ -18,7 +18,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#17102e" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261230-0510-new-ui -->
+    <!-- listen-to-me build: 20261230-0512-new-ui-tabs -->
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -184,14 +184,15 @@
       .tab.active{background:linear-gradient(180deg,#3a2a6e,#2a1d55); border-color:var(--line); color:#fff; box-shadow:inset 0 2px 0 var(--teal), 0 0 14px rgba(124,92,240,.35)}
       .tab .dot{position:absolute; top:7px; right:9px; width:9px; height:9px; border-radius:50%; background:var(--gold); border:2px solid var(--surface)}
       .new-badge{display:inline-flex; align-items:center; background:#e8590c; color:#fff; font-size:.62rem; font-weight:800; letter-spacing:.07em; line-height:1; padding:3px 7px; border-radius:999px; vertical-align:2px; margin-left:6px; white-space:nowrap}
-      section[id^="tab-"]{scroll-margin-top:14px; margin-top:22px}
-      #tab-messages{margin-top:4px}
+      section[id^="tab-"]{margin-top:22px}
       .msg-divider-btn{
         display:flex; align-items:center; gap:10px; width:100%; background:none; border:none;
         color:var(--muted); font-weight:800; letter-spacing:.05em; font-size:.98rem;
         padding:12px 4px 6px; cursor:pointer; justify-content:center; min-height:44px;
       }
       .msg-divider-btn::before, .msg-divider-btn::after{content:""; flex:1; border-top:2px dotted var(--line-soft)}
+      .msg-divider-btn.active{color:#fff; text-shadow:0 0 12px rgba(94,234,212,.55)}
+      .msg-divider-btn.active::before, .msg-divider-btn.active::after{border-top-color:var(--teal)}
       .msg-divider-btn .new-badge{margin-left:2px}
 
       /* ---------- cards & compose ---------- */
@@ -542,10 +543,7 @@
             <button class="tab" data-tab="replies" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>回覆紀錄</button>
           </nav>
 
-          <section id="tab-messages">
-            <button class="msg-divider-btn" type="button" data-tab="messages"><span aria-hidden="true">✦</span><span aria-hidden="true">✉</span> 站內訊息 <span class="new-badge hidden" id="msgDot">NEW</span><span aria-hidden="true">✦</span></button>
-            <div id="msgList"></div>
-          </section>
+          <button class="msg-divider-btn" type="button" data-tab="messages"><span aria-hidden="true">✦</span><span aria-hidden="true">✉</span> 站內訊息 <span class="new-badge hidden" id="msgDot">NEW</span><span aria-hidden="true">✦</span></button>
 
           <button class="future-entry" id="futureEntryBtn" type="button">
             <span class="fe-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16"/><path d="M6 21v-4"/><path d="M18 21v-4"/><rect x="4" y="3" width="16" height="14" rx="3"/><path d="m7 7 5 4 5-4"/></svg></span>
@@ -604,18 +602,22 @@
                 <p style="margin-top:10px">聽日再嚟寫低新一日。</p>
               </div>
             </div>
-
-            
+            <div class="card progress-card" id="progressCard">
+              <h2 id="progressTitle">「熟悉的陌生人」成就進度</h2>
+              <p class="sub" id="progressSub">寫超過 20 篇日記（即第 21 篇）就會解鎖，可以回覆收到嘅日記。</p>
+              <div class="bar"><i id="progressBar" style="width:0%"></i></div>
+              <div class="progress-nums"><span id="progressCount">已寫 0 篇</span><span id="progressLeft">仲差 21 篇</span></div>
+            </div>
           </section>
 
-          <section id="tab-received">
+          <section id="tab-received" class="hidden">
             <h2 class="section-title" style="margin-top:2px">今日收到嘅日記</h2>
             <div id="todayLetter"></div>
             <h2 class="section-title">之前收到的</h2>
             <div id="pastLetters"></div>
           </section>
 
-          <section id="tab-mine">
+          <section id="tab-mine" class="hidden">
             <h2 class="section-title" style="margin-top:2px">我的日記</h2>
             <div class="toolbar">
               <button class="btn ghost" id="exportMine" type="button">匯出我的日記（.txt）</button>
@@ -628,19 +630,17 @@
             </div>
           </section>
 
-          <section id="tab-replies">
+          <section id="tab-replies" class="hidden">
             <h2 class="section-title" style="margin-top:2px">我回覆過的</h2>
             <div id="myRepliesList"></div>
             <h2 class="section-title">回覆我的</h2>
             <div id="incomingRepliesList"></div>
           </section>
 
-          <div class="card progress-card" id="progressCard">
-              <h2 id="progressTitle">「熟悉的陌生人」成就進度</h2>
-              <p class="sub" id="progressSub">寫超過 20 篇日記（即第 21 篇）就會解鎖，可以回覆收到嘅日記。</p>
-              <div class="bar"><i id="progressBar" style="width:0%"></i></div>
-              <div class="progress-nums"><span id="progressCount">已寫 0 篇</span><span id="progressLeft">仲差 21 篇</span></div>
-            </div>
+          <section id="tab-messages" class="hidden">
+            <h2 class="section-title" style="margin-top:2px">站內訊息</h2>
+            <div id="msgList"></div>
+          </section>
 
           <section id="futureView" class="hidden">
             <div class="toolbar" style="margin-top:16px">
@@ -1673,12 +1673,12 @@ function switchTab(name) {
   $("#futureView").classList.add("hidden");
   $("#tabs").classList.remove("hidden");
   const feBtn = $("#futureEntryBtn"); if (feBtn) feBtn.classList.remove("hidden");
-  const pCard = $("#progressCard"); if (pCard) pCard.classList.remove("hidden");
+  const msgBtn = $(".msg-divider-btn"); if (msgBtn) { msgBtn.classList.remove("hidden"); msgBtn.classList.toggle("active", name === "messages"); }
   $$("#tabs .tab").forEach((t) => t.classList.toggle("active", t.getAttribute("data-tab") === name));
-  ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.remove("hidden"));
+  ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.toggle("hidden", n !== name));
   if (name === "messages") {
-    // 入到訊息區即當已睇：記低已讀，令標題隔籬嘅 NEW 徽章消失；
-    // 列表入面嘅徽章今次唔清住，等用家睇到邊幾則係新，碌去其他部分先清（見下面 else 分支）
+    // 入到訊息頁即當已睇：記低已讀，令標題隔籬嘅 NEW 徽章消失；
+    // 列表入面嘅徽章今次唔清住，等用家睇到邊幾則係新，離開訊息頁先清（見下面 else 分支）
     messagesArr.forEach((m) => msgSeenSet.add(m.id));
     saveMsgSeenSet();
   } else {
@@ -1688,8 +1688,7 @@ function switchTab(name) {
   }
   if (name === "replies") renderRepliesHistory();
   if (name === "received" || name === "messages") renderDots();
-  const target = document.getElementById("tab-" + name);
-  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: 0 });
 }
 function renderDots() {
   if (!me) return;
@@ -1705,7 +1704,7 @@ function renderDots() {
 function openFuture() {
   $("#tabs").classList.add("hidden");
   const feBtn2 = $("#futureEntryBtn"); if (feBtn2) feBtn2.classList.add("hidden");
-  const pCard2 = $("#progressCard"); if (pCard2) pCard2.classList.add("hidden");
+  const msgBtn2 = $(".msg-divider-btn"); if (msgBtn2) msgBtn2.classList.add("hidden");
   ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.add("hidden"));
   $("#futureView").classList.remove("hidden");
   renderFuture();
