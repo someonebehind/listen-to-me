@@ -17,7 +17,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2e4a3a" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261230-0130-future-postoffice -->
+    <!-- listen-to-me build: 20261230-0455-prophecy-deadline -->
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -330,6 +330,17 @@
       .prop-status.doing{background:var(--amber-soft); color:var(--amber-deep); border-color:var(--amber)}
       .prop-status.done{background:#e3f2e8; color:var(--ok); border-color:#bfe0cd}
       @media (prefers-color-scheme: dark){ .prop-status.done{background:#173325; border-color:#2c5c40} }
+      .prop-status.failed{background:var(--danger-soft); color:var(--danger); border-color:var(--danger)}
+      .prop-deadline{font-weight:800; color:var(--danger); font-size:.92rem; margin:0 0 4px}
+      .prop-deadline-line{color:var(--muted); font-size:.85rem; margin-top:8px}
+      .prop-deadline-line b{color:var(--danger)}
+      .prop-notice{
+        width:100%; text-align:left; display:block; margin:0 0 12px; cursor:pointer;
+        background:var(--danger-soft); border:1.5px solid var(--danger); color:var(--ink);
+        border-radius:14px; padding:13px 15px; font-size:.95rem; font-weight:700; line-height:1.65;
+      }
+      .prop-notice b{color:var(--danger)}
+      .prop-notice .pn-hint{display:block; font-size:.8rem; font-weight:500; color:var(--muted); margin-top:2px}
       .prop-tasks{margin:0; padding-left:1.3em; font-family:"Noto Serif TC",serif; line-height:1.9}
       .prop-rec{margin-top:12px; border-top:1px dashed var(--line); padding-top:10px}
       .prop-rec-task{font-weight:700; font-size:.92rem}
@@ -552,11 +563,12 @@
               <button class="btn ghost" id="futureBackBtn" type="button">← 返回主畫面</button>
             </div>
             <h2 class="section-title" style="margin-top:2px">未來郵局</h2>
-            <p style="color:var(--muted); font-size:.92rem; margin:0 0 14px">寫低三件想一位陌生人聽日做嘅小事，寄去俾佢；你亦會收到一份嚟自陌生人嘅預言，完成之後影相記錄低，紀錄會寄返俾對方睇。</p>
+            <p style="color:var(--muted); font-size:.92rem; margin:0 0 14px">寫低三件想一位陌生人聽日做嘅小事，寄去俾佢；你亦會收到一份嚟自陌生人嘅預言，完成之後影相記錄低，紀錄會寄返俾對方睇。每份預言只有一日時間完成：香港時間 18:00 前寄出，限期係同日 23:59；18:00 或之後寄出，限期順延到翌日 23:59。過咗限期未做齊，就會當作未完成。</p>
+            <div id="futureNotices"></div>
             <div id="futureActive"></div>
             <div class="card" id="prophecyComposeCard">
               <h2>寫一份預言</h2>
-              <p class="sub">寫三件「明天要做嘅事」，寄俾一位隨機陌生人。三格都要填，先寄得出。</p>
+              <p class="sub">寫三件「明天要做嘅事」，寄俾一位隨機陌生人。三格都要填，先寄得出。收件人要喺限期（香港時間 23:59）前完成，過期就當作未完成。</p>
               <label class="prop-task-label" for="propTask1">第一件事</label>
               <textarea class="prop-task-input" id="propTask1" rows="2" placeholder="例如：買一支某個牌子嘅飲品"></textarea>
               <label class="prop-task-label" for="propTask2">第二件事</label>
@@ -572,6 +584,8 @@
             <div id="myPropheciesList"></div>
             <h2 class="section-title">我完成過嘅預言</h2>
             <div id="myCompletedProphecies"></div>
+            <h2 class="section-title">未完成嘅預言</h2>
+            <div id="myFailedProphecies"></div>
           </section>
         </div>
 
@@ -743,6 +757,7 @@ let propRecords = null;        // 進行中預言嘅本地紀錄：長度 3 嘅�
 let propSaveTimer = null;      // 紀錄自動儲存嘅 debounce 計時器
 let propClaimBusy = false;     // 領取預言進行中，避免重複領取
 let renderedProphecyId = null; // 已渲染嘅進行中預言 id：自己儲存觸發嘅 snapshot 唔好覆寫緊輸入中嘅內容
+let propFailingIds = new Set(); // 已經喺度將過期預言標記做 failed 嘅 id，避免重複寫入
 let adminProphecies = [];      // 後台專用：全部預言（prophecies 集合），只喺管理員後台顯示
 let myBlocksArr = [];              // 自己封鎖咗嘅作者（blocks 集合，blockerId == 自己 uid）
 let blockedAuthorIds = new Set();  // 被自己封鎖嘅作者 uid 集合，派送嗰陣要跳過
@@ -1190,7 +1205,7 @@ function teardownData() {
   repliesMap = {}; repliesLoaded = {}; repliesLoading = {};
   myRepliesArr = []; replyDiaryCache = {};
   openedSet = new Set(); msgSeenSet = new Set(); msgFreshSet = new Set(); noLetterToday = false; needWriteToday = false; adminLoaded = false; poolBackfilled = false;
-  myPropheciesArr = []; receivedPropheciesArr = []; activeProphecy = null; propRecords = null; renderedProphecyId = null; adminProphecies = [];
+  myPropheciesArr = []; receivedPropheciesArr = []; activeProphecy = null; propRecords = null; renderedProphecyId = null; adminProphecies = []; propFailingIds = new Set();
   if (propSaveTimer) { clearTimeout(propSaveTimer); propSaveTimer = null; }
 }
 function logout() { auth.signOut().catch((err) => showError("登出失敗", err)); }
@@ -1600,7 +1615,10 @@ function openFuture() {
   ["write", "received", "mine", "replies", "messages"].forEach((n) => $("#tab-" + n).classList.add("hidden"));
   $("#futureView").classList.remove("hidden");
   renderFuture();
-  // 入嚟未來郵局嗰陣，如果冇進行中嘅預言就嘗試領取一份
+  // 入嚟未來郵局嗰陣：先將自己過期未完成嘅預言標記做失敗（失效），
+  // 完成之後先再嘗試領取下一份（expire 函數成功後會自己再叫 claim）
+  expireClaimedProphecyIfNeeded();
+  // 如果冇進行中嘅預言就嘗試領取一份
   claimProphecyIfNeeded();
   window.scrollTo({ top: 0 });
 }
@@ -2054,11 +2072,71 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------------- 未來郵局：核心邏輯 ---------------- */
+/* 限期規則：所有日期／時間一律用香港時間計（Intl + Asia/Hong_Kong），唔用裝置本地時間。
+   每份預言只有一日：寄出嗰陣如果香港時間係 18:00 或之後，限期順延到翌日 23:59；
+   18:00 前寄出，限期就係同日 23:59。限期以 'YYYY-MM-DD' 字串儲存（deadline 欄位），
+   每晚香港時間 00:00 之後，deadline 早過今日嘅預言即屬過期／失敗。 */
+function hkNowParts() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const o = {};
+  parts.forEach((pt) => { o[pt.type] = pt.value; });
+  return { year: Number(o.year), month: Number(o.month), day: Number(o.day), hour: Number(o.hour) % 24 };
+}
+function hkTodayStr() {
+  const p = hkNowParts();
+  return p.year + "-" + pad(p.month) + "-" + pad(p.day);
+}
+function dateStrPlusDays(s, n) {
+  const p = String(s).split("-");
+  const dt = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return dt.getUTCFullYear() + "-" + pad(dt.getUTCMonth() + 1) + "-" + pad(dt.getUTCDate());
+}
+/* 寄出嗰陣計限期：香港時間 18:00 或之後 → 聽日；否則 → 今日 */
+function prophecyDeadlineStr() {
+  const today = hkTodayStr();
+  return hkNowParts().hour >= 18 ? dateStrPlusDays(today, 1) : today;
+}
+/* 過期判斷：有 deadline 而且早過香港時間今日。冇 deadline 欄位嘅舊預言當未過期。 */
+function isProphecyExpired(p) {
+  return !!(p && typeof p.deadline === "string" && p.deadline && p.deadline < hkTodayStr());
+}
+function deadlineShortLabel(deadline) {
+  if (!deadline) return "";
+  const p = String(deadline).split("-");
+  if (p.length !== 3) return String(deadline);
+  return Number(p[1]) + "月" + Number(p[2]) + "日";
+}
+function deadlineFullLabel(deadline) {
+  if (!deadline) return "";
+  return labelFromDateStr(deadline) + " 23:59（香港時間）";
+}
+/* 失敗類判斷（顯示用）：真 failed，或者已過期但 status 仲係 open／claimed 未翻新 */
+function prophecyIsFailure(p) {
+  if (!p) return false;
+  if (p.status === "failed") return true;
+  return isProphecyExpired(p) && (p.status === "open" || p.status === "claimed");
+}
 function prophecyStatusLabel(p) {
   if (!p) return "";
   if (p.status === "completed") return "已完成";
+  if (p.status === "failed") return "未完成";
+  if (isProphecyExpired(p)) {
+    if (p.status === "claimed") return "未完成";
+    if (p.status === "open") return "未完成";
+  }
   if (p.status === "claimed") return "進行中";
   return "等待陌生人領取";
+}
+function prophecyStatusClass(p) {
+  if (!p) return "";
+  if (p.status === "completed") return "done";
+  if (prophecyIsFailure(p)) return "failed";
+  if (p.status === "claimed") return "doing";
+  return "";
 }
 /* 文件入面嘅 records 整理成固定形狀：長度 3，每格 {photo: dataURL 或 null, feeling: 字串} */
 function normalizePropRecords(rec) {
@@ -2077,6 +2155,12 @@ function normalizePropRecords(rec) {
    咁自己自動儲存觸發嘅 snapshot 就唔會打斷輸入中嘅感受文字。 */
 function syncActiveProphecy() {
   const found = receivedPropheciesArr.find((p) => p.status === "claimed") || null;
+  // 進行中嗰份已經過期：唔好再當進行中，交俾 expire 流程將佢標記做 failed（失效）
+  if (found && isProphecyExpired(found)) {
+    if (activeProphecy) { activeProphecy = null; propRecords = null; renderedProphecyId = null; }
+    expireClaimedProphecyIfNeeded();
+    return;
+  }
   if (!found) {
     if (activeProphecy) { activeProphecy = null; propRecords = null; renderedProphecyId = null; }
     return;
@@ -2089,6 +2173,26 @@ function syncActiveProphecy() {
     activeProphecy = found;
   }
 }
+/* 收件人過期處理：自己進行中（claimed）嗰份預言如果已過期（deadline 早過香港時間今日），
+   即刻將佢 status 改做 'failed'（只改 status，records 原封保留），份預言即時失效，
+   收件人之後可以再領下一份。寫入完成後會再嘗試領取。 */
+async function expireClaimedProphecyIfNeeded() {
+  if (!authUser) return;
+  const expired = receivedPropheciesArr.find((p) => p.status === "claimed" && isProphecyExpired(p)) || null;
+  if (!expired || propFailingIds.has(expired.id)) return;
+  propFailingIds.add(expired.id);
+  // 本地即刻失效，唔使等 snapshot 返嚟先准領下一份
+  if (activeProphecy && activeProphecy.id === expired.id) { activeProphecy = null; propRecords = null; renderedProphecyId = null; }
+  try {
+    await db.collection("prophecies").doc(expired.id).update({ status: "failed" });
+    renderFuture();
+    // 失效之後可以再領下一份
+    claimProphecyIfNeeded();
+  } catch (err) {
+    propFailingIds.delete(expired.id);
+    console.error("將過期預言標記為失敗失敗", err);
+  }
+}
 /* 領取預言：唔受「寫咗日記先」同「每日一封日記」規則影響。
    自己冇進行中嘅預言嗰陣，去 prophecyPool 隨機抽一份唔係自己寫嘅，
    用 transaction 領取（只改 recipientId、deliveredDate、status 三個欄位，並刪除池紀錄）。
@@ -2096,16 +2200,33 @@ function syncActiveProphecy() {
 async function claimProphecyIfNeeded() {
   if (!authUser || !me || me.blocked || propClaimBusy) return;
   if (activeProphecy) return;
-  if (receivedPropheciesArr.some((p) => p.status === "claimed")) return;
+  // 已過期嘅 claimed 唔當進行中：唔好擋住領取，交俾下面 server 檢查嗰步先標記做 failed
+  if (receivedPropheciesArr.some((p) => p.status === "claimed" && !isProphecyExpired(p))) return;
   propClaimBusy = true;
   const uid = authUser.uid;
-  const today = todayStr();
+  const today = hkTodayStr();
   try {
-    // 再查多次 server，肯定自己冇進行中嘅預言先好領取
+    // 再查多次 server，肯定自己冇進行中嘅預言先好領取；
+    // 但如果嗰份進行中嘅其實已經過期，要先將佢標記做 failed，先領到下一份
     const mineSnap = await db.collection("prophecies").where("recipientId", "==", uid).get();
-    if (mineSnap.docs.some((d) => d.data().status === "claimed")) { propClaimBusy = false; return; }
+    const myClaimed = mineSnap.docs.filter((d) => d.data().status === "claimed");
+    const myExpiredClaimed = myClaimed.find((d) => { const dl = d.data().deadline; return typeof dl === "string" && dl && dl < today; });
+    if (myExpiredClaimed) {
+      try { await db.collection("prophecies").doc(myExpiredClaimed.id).update({ status: "failed" }); }
+      catch (e) { console.error("領取前將過期預言標記為失敗失敗", e); propClaimBusy = false; return; }
+    } else if (myClaimed.length) { propClaimBusy = false; return; }
     const snap = await db.collection("prophecyPool").limit(100).get();
-    const candidates = snap.docs.filter((d) => d.data().authorId !== uid);
+    // 池入面已過期（deadline 早過香港時間今日）嘅預言唔好派俾任何人，順手刪走嗰條池紀錄；
+    // 冇 deadline 欄位嘅舊預言當未過期處理
+    const freshDocs = [], expiredDocs = [];
+    snap.docs.forEach((d) => {
+      const dl = d.data().deadline;
+      if (typeof dl === "string" && dl && dl < today) expiredDocs.push(d); else freshDocs.push(d);
+    });
+    for (const d of expiredDocs) {
+      try { await d.ref.delete(); } catch (e) { console.error("刪除過期預言池記錄失敗", e); }
+    }
+    const candidates = freshDocs.filter((d) => d.data().authorId !== uid);
     // 隨機洗牌
     for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = candidates[i]; candidates[i] = candidates[j]; candidates[j] = t; }
     for (const poolDoc of candidates) {
@@ -2198,7 +2319,8 @@ function renderFutureActive() {
   renderedProphecyId = activeProphecy.id;
   const p = activeProphecy;
   box.innerHTML = '<div class="card" style="margin-bottom:16px"><h2>一份嚟自陌生人嘅預言</h2>' +
-    '<p class="sub">做齊呢三件事，每件影張相記錄低，再寫低做完嘅感受。寫到一半唔使驚：紀錄會自動儲存，隨時返嚟繼續。</p>' +
+    (p.deadline ? '<p class="prop-deadline">請於 ' + deadlineShortLabel(p.deadline) + ' 23:59（香港時間）前完成</p>' : "") +
+    '<p class="sub">做齊呢三件事，每件影張相記錄低，再寫低做完嘅感受。寫到一半唔使驚：紀錄會自動儲存，隨時返嚟繼續。過咗限期未完成，呢份預言就會當作未完成。</p>' +
     (p.tasks || []).map((t, i) => '<div class="prop-task-block" id="propTaskBlock-' + i + '">' + propTaskBlockInnerHTML(p, i) + "</div>").join("") +
     '<div class="prop-save-status" id="propSaveStatus"></div>' +
     '<button class="send-btn" id="propCompleteBtn" type="button" disabled>完成預言</button>' +
@@ -2209,13 +2331,15 @@ function renderFuture() {
   if (!me) return;
   const dot = $("#futureDot");
   if (dot) dot.classList.toggle("hidden", !activeProphecy);
+  renderFutureNotices();
   renderFutureActive();
   const mineBox = $("#myPropheciesList");
   if (mineBox) {
     mineBox.innerHTML = myPropheciesArr.length ? myPropheciesArr.map((p) => {
       const done = p.status === "completed";
       return '<article class="prop-item"><div class="prop-head"><span>' + labelFromTs(p.createdAt) + '</span>' +
-        '<span class="prop-status ' + (done ? "done" : (p.status === "claimed" ? "doing" : "")) + '">' + prophecyStatusLabel(p) + "</span></div>" +
+        '<span class="prop-status ' + prophecyStatusClass(p) + '">' + prophecyStatusLabel(p) + "</span></div>" +
+        (p.deadline ? '<div class="prop-deadline-line">限期：<b>' + deadlineFullLabel(p.deadline) + "</b>前完成</div>" : "") +
         (done
           ? prophecyRecordsHTML(p)
           : '<ol class="prop-tasks">' + (p.tasks || []).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>") +
@@ -2230,9 +2354,42 @@ function renderFuture() {
       prophecyRecordsHTML(p) + "</article>"
     ).join("") : '<div class="empty">你仲未完成過任何預言。</div>';
   }
+  const failBox = $("#myFailedProphecies");
+  if (failBox) {
+    const failList = receivedPropheciesArr.filter((p) => p.status === "failed");
+    failBox.innerHTML = failList.length ? failList.map((p) =>
+      '<article class="prop-item"><div class="prop-head"><span>' + labelFromTs(p.createdAt) + '</span><span class="prop-status failed">未完成</span></div>' +
+      (p.deadline ? '<div class="prop-deadline-line">限期：<b>' + deadlineFullLabel(p.deadline) + "</b>前完成</div>" : "") +
+      '<ol class="prop-tasks">' + (p.tasks || []).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>" +
+      prophecyRecordsHTML(p) + "</article>"
+    ).join("") : '<div class="empty">暫時冇未完成嘅預言。</div>';
+  }
 }
-/* 寫預言：三格都要填，每格行 checkContent 敏感詞過濾；寄出時建立 prophecies 文件（啱啱好八個欄位）
-   同 prophecyPool 池紀錄（同一個文件 id，同日記派送池同一做法） */
+/* 未來郵局頂部通知橫額（app 入面顯示，唔係推送）：
+   - 收件人：有失敗咗嘅預言（status == 'failed'）就提示已失效、要等下一個預言；多過一份顯示數量。
+   - 作者：自己寫嘅預言失敗咗（真 failed，或者已過期但 status 仲係 open／claimed 未翻新——純顯示判斷，唔寫入）就提示對方冇完成到。
+   兩款橫額都㩒得，㩒落去會碌去下面對應嘅清單，睇到係邊份。 */
+function renderFutureNotices() {
+  const box = $("#futureNotices");
+  if (!box) return;
+  const notices = [];
+  const recvFailed = receivedPropheciesArr.filter((p) => p.status === "failed");
+  if (recvFailed.length === 1) {
+    notices.push('<button class="prop-notice" type="button" data-notice-scroll="myFailedProphecies"><b>通知：</b>今日完成唔到呢份預言，但仍然希望你有一個美好嘅一天<span class="pn-hint">㩒呢度睇返係邊份預言</span></button>');
+  } else if (recvFailed.length > 1) {
+    notices.push('<button class="prop-notice" type="button" data-notice-scroll="myFailedProphecies"><b>通知：</b>有 ' + recvFailed.length + ' 份預言：今日完成唔到呢份預言，但仍然希望你有一個美好嘅一天<span class="pn-hint">㩒呢度睇返係邊啲預言</span></button>');
+  }
+  const authorFailed = myPropheciesArr.filter((p) => prophecyIsFailure(p));
+  if (authorFailed.length === 1) {
+    notices.push('<button class="prop-notice" type="button" data-notice-scroll="myPropheciesList"><b>通知：</b>陌生人今日好忙沒有完成到你嘅預言<span class="pn-hint">㩒呢度睇返係邊份預言（喺「我寫過嘅預言」度標咗做未完成）</span></button>');
+  } else if (authorFailed.length > 1) {
+    notices.push('<button class="prop-notice" type="button" data-notice-scroll="myPropheciesList"><b>通知：</b>有 ' + authorFailed.length + ' 份預言：陌生人今日好忙沒有完成到你嘅預言<span class="pn-hint">㩒呢度睇返係邊啲預言（喺「我寫過嘅預言」度標咗做未完成）</span></button>');
+  }
+  box.innerHTML = notices.join("");
+}
+/* 寫預言：三格都要填，每格行 checkContent 敏感詞過濾；寄出時建立 prophecies 文件（啱啱好九個欄位，
+   包括按香港時間計嘅 deadline）同 prophecyPool 池紀錄（同一個文件 id，同日記派送池同一做法；
+   池紀錄都帶埋 deadline，抽選嗰陣唔使開份預言都知佢過期未） */
 $("#propSendBtn").addEventListener("click", async () => {
   if (!me || me.blocked || !authUser) return;
   const tasks = [$("#propTask1").value.trim(), $("#propTask2").value.trim(), $("#propTask3").value.trim()];
@@ -2243,6 +2400,7 @@ $("#propSendBtn").addEventListener("click", async () => {
   }
   const btn = $("#propSendBtn"); btn.disabled = true;
   try {
+    const deadline = prophecyDeadlineStr();
     const ref = await db.collection("prophecies").add({
       authorId: authUser.uid,
       tasks: tasks,
@@ -2251,15 +2409,17 @@ $("#propSendBtn").addEventListener("click", async () => {
       records: null,
       createdAt: FV.serverTimestamp(),
       deliveredDate: null,
-      completedAt: null
+      completedAt: null,
+      deadline: deadline
     });
     await db.collection("prophecyPool").doc(ref.id).set({
       authorId: authUser.uid,
-      date: todayStr(),
-      createdAt: FV.serverTimestamp()
+      date: hkTodayStr(),
+      createdAt: FV.serverTimestamp(),
+      deadline: deadline
     });
     $("#propTask1").value = ""; $("#propTask2").value = ""; $("#propTask3").value = "";
-    toast("預言已寄出，會去到一位陌生人手上");
+    toast("預言已寄出，會去到一位陌生人手上（限期：" + deadlineShortLabel(deadline) + " 23:59 香港時間）");
   } catch (err) { showError("寄出預言失敗", err); }
   btn.disabled = false;
 });
@@ -2310,6 +2470,12 @@ document.addEventListener("input", (e) => {
   schedulePropSave();
 });
 document.addEventListener("click", async (e) => {
+  const ns = e.target.closest("[data-notice-scroll]");
+  if (ns) {
+    const target = document.getElementById(ns.getAttribute("data-notice-scroll"));
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
   const rm = e.target.closest("[data-prop-photo-remove]");
   if (rm) {
     const idx = Number(rm.getAttribute("data-prop-photo-remove"));
@@ -2470,7 +2636,7 @@ function renderAdminProphecies() {
   box.innerHTML = list.length ? list.map((p) => {
     const a = adminUserById(p.authorId);
     return '<div class="admin-diary"><div class="top"><div>' + (a ? '<button class="author-link" type="button" data-admin-profile="' + a.id + '" title="查看作者個人檔案">' + esc(a.name || "—") + "</button>" : "<b>—</b>") + ' <span style="color:var(--muted);font-size:.82rem">' + esc(a ? (a.email || "") : p.authorId) + "</span>" +
-      '<div style="color:var(--muted);font-size:.82rem">' + labelFromTs(p.createdAt) + " · 狀態：" + prophecyStatusLabel(p) + "</div></div>" +
+      '<div style="color:var(--muted);font-size:.82rem">' + labelFromTs(p.createdAt) + " · 狀態：" + prophecyStatusLabel(p) + (p.deadline ? " · 限期：" + deadlineFullLabel(p.deadline) : "") + "</div></div>" +
       '<button class="btn danger small" type="button" data-admin-prop-del="' + p.id + '">刪除</button></div>' +
       '<ol class="prop-tasks">' + (p.tasks || []).map((t) => "<li>" + esc(t) + "</li>").join("") + "</ol>" +
       prophecyRecordsHTML(p) +
