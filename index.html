@@ -18,7 +18,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#17102e" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <!-- listen-to-me build: 20261230-0524-header-compact -->
+    <!-- listen-to-me build: 20261230-0530-header-actions -->
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -184,6 +184,9 @@
       .icon-btn{background:linear-gradient(180deg,#32245f,#241a45); border:1px solid var(--line); color:#fff; border-radius:999px; padding:5px 13px; font-size:.78rem; font-weight:700; min-height:30px; flex:none; white-space:nowrap; box-shadow:inset 0 1px 0 rgba(94,234,212,.35)}
       .icon-btn.admin{background:linear-gradient(180deg,#32245f,#241a45); border-color:var(--line); color:#fff}
       .icon-btn:hover{border-color:var(--teal)}
+      /* header actions: admin + logout stacked in one right-aligned column, same width/style */
+      .topbar-actions{display:flex; flex-direction:column; justify-content:center; gap:6px; flex:none; width:92px; margin-left:auto; align-self:center}
+      .topbar-actions .icon-btn{width:100%; display:flex; align-items:center; justify-content:center; text-align:center}
       .tabs{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:16px 0 4px}
       .tab{display:flex; align-items:center; justify-content:center; gap:6px; border:1.5px solid var(--line-soft); background:#1d1439; color:var(--muted); border-radius:9px; padding:10px 4px; font-weight:700; font-size:.88rem; min-height:46px; position:relative; white-space:nowrap}
       .tab svg{flex:none}
@@ -524,8 +527,10 @@
             <span class="badge-tree badge-mini hidden" id="topBadge">熟悉的陌生人</span>
           </div>
           <div class="who"><b id="topName">—</b><span id="topEmail">—</span></div>
-          <button class="icon-btn admin hidden" id="adminBtn" type="button">管理後台</button>
-          <button class="icon-btn" id="logoutBtn" type="button">登出</button>
+          <div class="topbar-actions">
+            <button class="icon-btn admin hidden" id="adminBtn" type="button">管理後台</button>
+            <button class="icon-btn" id="logoutBtn" type="button">登出</button>
+          </div>
         </div>
 
         <div class="app-install-wrap hidden" id="installWrapApp">
